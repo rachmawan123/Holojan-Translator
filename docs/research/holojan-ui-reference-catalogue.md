@@ -159,14 +159,21 @@ Each OCR observation should keep these fields separate:
 - `raw_text`: the exact recognized text before glossary matching.
 - `normalized_text`: normalized Unicode text used for lookup.
 - `confidence`: OCR confidence, if the engine exposes it.
-- `bounding_box`: text rectangle in the captured frame's coordinate space.
+- `bounding_box`: source-text rectangle in the captured frame's coordinate space; used to position the in-place translation overlay.
+- `display_box`: final rectangle for the translated label after fitting the term to the source-text area.
+- `tooltip_original`: original Japanese string retained for hover/focus disclosure.
+- `tooltip_explanation`: Mahjong-native explanation displayed on hover/focus.
 - `region_id`: semantic region, if known.
 - `glossary_id`: matched term ID, if any.
 - `display_term`: preferred Mahjong/UI wording.
 - `explanation`: optional clarification.
 - `status`: `matched`, `unknown`, `low_confidence`, or `needs_review`.
 
-If the OCR confidence is low or the glossary has no entry, retain the raw text and mark it unknown. Do not invent a translation.
+If the OCR confidence is low or the glossary has no entry, retain the raw text and mark it unknown. Do not cover or replace unknown text.
+
+### In-place translation overlay
+
+For a matched term, the overlay renderer uses the OCR source bounding box to place a readable translation patch over the Japanese text, rather than adding a separate translation list. The patch shows the preferred term (for example, カン becomes **KAN**). Hovering or keyboard-focusing that label reveals the original Japanese text and its glossary explanation. The original OCR text must remain available in metadata even while visually covered. If text cannot be matched confidently, leave the original pixels untouched.
 
 ## 5. Test matrix for the real PC client
 

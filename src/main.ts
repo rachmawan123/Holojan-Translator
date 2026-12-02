@@ -29,17 +29,44 @@ function element<K extends keyof HTMLElementTagNameMap>(
 }
 
 function renderTranslationCard(match: TranslationMatch): HTMLElement {
-  const card = element("article", "translation-card");
+  const card = element("article", "translation-card lens-card");
   const top = element("div", "translation-card-top");
   top.append(
-    element("span", "translation-source", match.matchedText),
+    element("span", "translation-source-label", "SCREEN TEXT"),
     element("span", "term-category", match.term.category)
   );
-  card.append(
-    top,
-    element("strong", "translation-term", match.term.display),
-    element("p", "translation-explanation", match.term.explanation)
+
+  const previewLine = element("div", "lens-preview-line");
+  const originalText = element("span", "lens-original-underlay", match.matchedText);
+  originalText.setAttribute("aria-hidden", "true");
+
+  const overlay = element("div", "lens-term-wrap");
+  const tooltipId = "term-tooltip-" + match.term.id + "-" + Math.random().toString(36).slice(2, 8);
+  const translatedButton = element("button", "lens-term-button");
+  translatedButton.type = "button";
+  translatedButton.setAttribute("aria-describedby", tooltipId);
+  translatedButton.setAttribute(
+    "aria-label",
+    match.term.display + ". Original Japanese: " + match.matchedText + ". " + match.term.explanation
   );
+  translatedButton.append(
+    element("strong", "lens-term-label", match.term.display),
+    element("span", "lens-info-mark", "ⓘ")
+  );
+
+  const tooltip = element("div", "lens-tooltip");
+  tooltip.id = tooltipId;
+  tooltip.setAttribute("role", "tooltip");
+  tooltip.append(
+    element("span", "lens-tooltip-kicker", "ORIGINAL JAPANESE"),
+    element("strong", "lens-tooltip-source", match.matchedText),
+    element("span", "lens-tooltip-kicker lens-tooltip-explain-label", "MAHJONG EXPLANATION"),
+    element("p", "lens-tooltip-explanation", match.term.explanation)
+  );
+
+  overlay.append(translatedButton, tooltip);
+  previewLine.append(originalText, overlay);
+  card.append(top, previewLine);
   return card;
 }
 

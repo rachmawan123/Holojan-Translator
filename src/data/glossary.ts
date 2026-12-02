@@ -8,7 +8,7 @@ export interface MahjongTerm {
 }
 
 export const GLOSSARY: MahjongTerm[] = [
-  { id:"kan", japanese:["カン","槓"], display:"KAN", explanation:"Declare a Kan: four tiles of the same type.", category:"Calls", aliases:["kan"] },
+  { id:"kan", japanese:["カン","槓"], display:"KAN", explanation:"A set of four identical tiles. You can declare an open, closed, or added Kan; after declaring it, you take a replacement draw.", category:"Calls", aliases:["kan"] },
   { id:"ron", japanese:["ロン"], display:"RON", explanation:"Win using another player's discard.", category:"Winning", aliases:["ron"] },
   { id:"chi", japanese:["チー","吃"], display:"CHI", explanation:"Call a sequence using a discard from the player on your left.", category:"Calls", aliases:["chi"] },
   { id:"pon", japanese:["ポン","碰"], display:"PON", explanation:"Call a triplet using another player's discard.", category:"Calls", aliases:["pon"] },

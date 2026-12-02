@@ -226,6 +226,32 @@ The first public-reference research pass is documented in [the HoloJan UI Refere
 The catalogue distinguishes official references, third-party pre-release reports and details that still require verification against the installed PC client. It intentionally does **not** invent pixel coordinates. The initial calibration input is one original full-window screenshot from a current PC match.
 
 
+
+## Lens-style translation overlay
+
+The translation preview demonstrates the intended in-game presentation:
+
+- Recognized Japanese text is the source anchor.
+- The preferred Mahjong term is drawn **directly over the original text**, in the same screen position, like a Lens-style translation.
+- The translated label uses a readable background patch so it can cover the original glyphs instead of stacking a separate translation list over the game.
+- Hovering the translated word (or keyboard-focusing it) opens a tooltip with the original Japanese text and its Mahjong explanation.
+- Unknown text is not covered or replaced.
+
+For example, the visible game text `カン` is replaced in-place by **KAN**. Hovering or focusing **KAN** reveals the original `カン` and its explanation: "A set of four identical tiles. You can declare an open, closed, or added Kan; after declaring it, you take a replacement draw."
+
+### How this maps to live OCR
+
+When OCR is implemented, each recognized text item must include a bounding box in captured-frame coordinates. The overlay renderer will:
+
+1. Match the recognized text to a glossary entry.
+2. Map the OCR bounding box from the resized OCR frame back to the original captured-window coordinates.
+3. Draw a small background patch over that text and place the translated term inside the same box.
+4. Keep the original Japanese string and glossary explanation as tooltip metadata.
+5. Show the tooltip on hover/focus without permanently taking up game space.
+
+This current preview demonstrates the interaction using manually entered text; it does **not** yet draw translations over a real HoloJan screenshot. Live position-aware overlay rendering remains part of Phase 4, after capture and OCR can supply reliable bounding boxes.
+
+
 ## Run the development app (Windows)
 
 The application uses a Tauri desktop shell with a web frontend.
@@ -282,8 +308,9 @@ Unsigned development builds may trigger a Windows SmartScreen warning. A code-si
 - Add confidence and duplicate-detection handling.
 
 ### Phase 4 — Live translation panel
-- Show detected text and its mahjong-native term.
-- Make the panel movable, resizable, translucent and always-on-top.
+- Draw the Mahjong-native term directly over the source text using the OCR bounding box.
+- Keep the original Japanese text and explanation in a hover/focus tooltip.
+- Make the overlay movable, resizable, translucent and always-on-top.
 - Add pause, hide and capture-rate controls.
 - Avoid covering the tile hand and important game controls.
 
