@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#10131b" />
+    <meta name="description" content="HoloJan screen translation using Riichi Mahjong terminology." />
+    <title>HoloJan Translator</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="HoloJan Translator home">
+          <span class="brand-mark">H</span>
+          <span class="brand-copy">
+            <strong>HoloJan Translator</strong>
+            <small>Mahjong-native screen translation</small>
+          </span>
+        </a>
+        <div class="topbar-status">
+          <span class="status-dot"></span>
+          <span id="runtime-status">Glossary preview</span>
+          <span class="version-chip" id="app-version">DEV</span>
+        </div>
+      </header>
+      <main class="workspace">
+        <section class="intro">
+          <div>
+            <p class="eyebrow">WINDOWS COMPANION · EARLY ACCESS</p>
+            <h1>Read the game.<br /><span>Speak mahjong.</span></h1>
+            <p class="intro-copy">Japanese text in. Familiar Riichi Mahjong terminology out. No literal translations that sound strange at the table.</p>
+          </div>
+          <div class="capture-card">
+            <div class="capture-card-top">
+              <span class="capture-icon">▣</span>
+              <span class="status-pill planned">CAPTURE PLANNED</span>
+            </div>
+            <strong>Game window capture</strong>
+            <p>Low-rate, selected-window capture is the next native milestone. This preview does not capture your screen yet.</p>
+            <div class="capture-meta">
+              <span>Target: 1–2 FPS</span>
+              <span>Local processing</span>
+            </div>
+          </div>
+        </section>
+        <section class="content-grid">
+          <div class="main-column">
+            <section class="panel translator-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">TRANSLATION PREVIEW</p>
+                  <h2>Try a Japanese phrase</h2>
+                </div>
+                <span class="status-pill preview">MANUAL PREVIEW</span>
+              </div>
+              <label class="field-label" for="source-text">Japanese game text or mahjong term</label>
+              <textarea id="source-text" rows="3" spellcheck="false" placeholder="Try: カン / ロン / チー / 立直 / 聴牌"></textarea>
+              <div class="action-row">
+                <span class="helper-text">Matches the local starter glossary.</span>
+                <button id="translate-button" class="primary-button" type="button">Translate text <span>→</span></button>
+              </div>
+              <div class="result-heading">
+                <span>MAHJONG TRANSLATION</span>
+                <span id="match-count">0 matches</span>
+              </div>
+              <div id="translation-results" class="translation-results empty-state">
+                <div class="empty-icon">あ</div>
+                <strong>Your translation will appear here</strong>
+                <p>Enter Japanese text above or choose a quick example.</p>
+              </div>
+              <div class="quick-examples">
+                <span>QUICK TESTS</span>
+                <button type="button" data-sample="カン">カン</button>
+                <button type="button" data-sample="ロン">ロン</button>
+                <button type="button" data-sample="チー">チー</button>
+                <button type="button" data-sample="立直">立直</button>
+                <button type="button" data-sample="役満">役満</button>
+              </div>
+            </section>
+            <section class="principle-panel">
+              <div class="principle-symbol">言</div>
+              <div>
+                <strong>Terms first. Literal translation second.</strong>
+                <p>For example, カン becomes <b>KAN</b> — not “Quad Call”. The explanation can describe the action without replacing the word mahjong players actually use.</p>
+              </div>
+            </section>
+          </div>
+          <aside class="panel glossary-panel">
+            <div class="panel-heading glossary-heading">
+              <div>
+                <p class="eyebrow">LOCAL KNOWLEDGE BASE</p>
+                <h2>Mahjong glossary</h2>
+              </div>
+              <span id="glossary-count" class="count-chip">0</span>
+            </div>
+            <label class="search-box">
+              <span>⌕</span>
+              <input id="glossary-search" type="search" placeholder="Search Japanese or English..." autocomplete="off" />
+            </label>
+            <div id="glossary-list" class="glossary-list"></div>
+            <p class="glossary-note">Starter vocabulary only. HoloJan-specific menu text, event labels and character dialogue will be added after testing real game screens.</p>
+          </aside>
+        </section>
+        <footer class="footer">
+          <span>HoloJan Translator <span class="footer-separator">/</span> Windows x64 target</span>
+          <span>Independent fan project · Not affiliated with HoloLive</span>
+        </footer>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
