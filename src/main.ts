@@ -3,20 +3,21 @@ import { GLOSSARY, type MahjongTerm } from "./data/glossary";
 import { filterGlossary, findTranslations, type TranslationMatch } from "./translator";
 import "./style.css";
 
-const sourceInput = document.querySelector<HTMLTextAreaElement>("#source-text");
-const translateButton = document.querySelector<HTMLButtonElement>("#translate-button");
-const translationResults = document.querySelector<HTMLDivElement>("#translation-results");
-const matchCount = document.querySelector<HTMLSpanElement>("#match-count");
-const glossaryList = document.querySelector<HTMLDivElement>("#glossary-list");
-const glossarySearch = document.querySelector<HTMLInputElement>("#glossary-search");
-const glossaryCount = document.querySelector<HTMLSpanElement>("#glossary-count");
-const runtimeStatus = document.querySelector<HTMLSpanElement>("#runtime-status");
-const appVersion = document.querySelector<HTMLSpanElement>("#app-version");
-
-if (!sourceInput || !translateButton || !translationResults || !matchCount ||
-    !glossaryList || !glossarySearch || !glossaryCount || !runtimeStatus || !appVersion) {
-  throw new Error("The application UI is missing a required element.");
+function requiredElement<T extends HTMLElement>(selector: string): T {
+  const node = document.querySelector<T>(selector);
+  if (!node) throw new Error("Missing required UI element: " + selector);
+  return node;
 }
+
+const sourceInput = requiredElement<HTMLTextAreaElement>("#source-text");
+const translateButton = requiredElement<HTMLButtonElement>("#translate-button");
+const translationResults = requiredElement<HTMLDivElement>("#translation-results");
+const matchCount = requiredElement<HTMLSpanElement>("#match-count");
+const glossaryList = requiredElement<HTMLDivElement>("#glossary-list");
+const glossarySearch = requiredElement<HTMLInputElement>("#glossary-search");
+const glossaryCount = requiredElement<HTMLSpanElement>("#glossary-count");
+const runtimeStatus = requiredElement<HTMLSpanElement>("#runtime-status");
+const appVersion = requiredElement<HTMLSpanElement>("#app-version");
 
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K, className: string, text?: string
