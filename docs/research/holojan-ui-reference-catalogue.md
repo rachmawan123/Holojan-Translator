@@ -167,14 +167,14 @@ The labels above are design IDs, not names extracted from the game.
 
 ### Adaptive sampling proposal
 
-A fixed 1–2 FPS is a good low-load baseline but may miss a short-lived call prompt or win cut-in. Once baseline capture is stable, test an adaptive approach:
+The initial overlay/capture proof should keep the capture rate conservative. The current starting proposal is:
 
-1. Sample at 1 FPS while the table is idle/stable.
+1. Sample at about 3 FPS while the selected game window is stable, using a downscaled comparison frame.
 2. Detect a meaningful visual change or modal transition.
-3. Temporarily sample at up to 4 FPS for a short bounded interval.
-4. Return to the baseline when the screen stabilizes.
+3. Temporarily sample at up to about 8 FPS for a short bounded interval.
+4. Return to the stable rate when the screen settles.
 
-The 4 FPS burst is a proposed test setting, not a measured optimum. Add it only if it improves prompt detection without unacceptable resource use.
+These are proposal values, not measured optima. The capture/overlay proof should verify correctness first; rate tuning and OCR load measurements happen after the selected-window pipeline is working.
 
 ### OCR output contract
 
@@ -255,4 +255,4 @@ The following are research links, not assets copied into this repository. Screen
 - Character dialogue and decorative effects may be animated and need a different sampling policy.
 - This catalogue does not authorize copying HoloJan game art/assets into the app.
 
-**Next implementation target:** Phase 1 — build the selected-window capture and transparent overlay foundation together. First prove that the overlay tracks HoloJan and does not block normal gameplay. Then use one original PC match screenshot to calibrate capture coordinates and the next OCR regions.
+**Next implementation target:** Phase 1 — capture + overlay proof. Select the HoloJan window, show a live diagnostic capture, place a manual calibration patch over a visible Japanese word, prove transparent areas pass clicks through to the game, and verify alignment after moving/resizing/minimizing the target. OCR is deliberately out of scope until this passes. See [the Phase 1 proof checklist](../architecture/phase-1-capture-overlay-proof.md).

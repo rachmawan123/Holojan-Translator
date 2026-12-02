@@ -383,17 +383,19 @@
   ],
   "captureStrategy": {
     "initialProcessedFps": {
-      "min": 1,
-      "max": 2
+      "min": 3,
+      "max": 3
     },
     "maximumOcrWorkingWidth": 1280,
     "selectedWindowOnly": true,
     "newestFrameOnly": true,
     "discardStaleFrames": true,
     "avoidRepeatOcrOnUnchangedRegions": true,
-    "adaptiveBurstFpsProposal": 4,
+    "adaptiveBurstFpsProposal": 8,
     "adaptiveBurstStatus": "proposal-not-measured",
-    "offlineProcessingTarget": true
+    "offlineProcessingTarget": true,
+    "processingPolicy": "downscaled-change-detection; newest-frame-only; OCR-only-after-this-capture-overlay-proof-phase",
+    "purpose": "Conservative selected-window capture and change monitoring; do not OCR every sample."
   },
   "userCalibration": {
     "firstEvidenceNeeded": "one original full-window PNG from a current HoloJan PC match",
@@ -500,5 +502,27 @@
       "useConfidenceThreshold": true
     },
     "implementationNote": "Planned for HoloJan-specific tile-recognition work; not implemented in the current text-preview build."
+  },
+  "nextMilestone": {
+    "id": "phase-1-capture-overlay-proof",
+    "status": "active",
+    "title": "Selected-window capture and transparent overlay proof",
+    "ocrRequired": false,
+    "translationRequired": false,
+    "deliverables": [
+      "Selected HoloJan window capture and diagnostic frame preview",
+      "Separate transparent overlay aligned to the selected window",
+      "Manual calibration patch positioned over a visible Japanese word",
+      "Click-through behavior outside the interactive calibration patch",
+      "Window movement, resize, minimize, restore and close handling",
+      "DPI-aware coordinate alignment diagnostics"
+    ],
+    "acceptanceEvidence": [
+      "Diagnostic screenshot with selected target and captured dimensions",
+      "Screenshot or short recording of calibration patch over a visible Japanese word",
+      "Recorded click-through test for an underlying game control",
+      "Target-window bounds, overlay bounds and display-scaling diagnostics"
+    ],
+    "implementationSpec": "docs/architecture/phase-1-capture-overlay-proof.md"
   }
 }

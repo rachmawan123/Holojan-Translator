@@ -124,7 +124,7 @@ These are **starting values, not measured guarantees**. We should benchmark on a
 - Some windows may not be capturable in every display mode. Compatibility must be tested with HoloJan's actual rendering mode.
 - Windows Graphics Capture may show the system's capture border while a window is being captured.
 
-## Development status
+## Current application — what exists today
 
 | Feature | Status |
 |---|---|
@@ -141,7 +141,22 @@ These are **starting values, not measured guarantees**. We should benchmark on a
 | Flicker/latency/resource tuning on a real match | Not implemented |
 | Optional tile identity corner labels | Specified; visual recognition not implemented |
 
-The existing Tauri shell and glossary are a prototype foundation, not a finished translator. Do not mark a live-translation feature complete until it works over the actual HoloJan window, keeps the game playable and passes performance checks. We do **not** need to discard the current foundation; the next work is to add the correct native capture/overlay architecture before investing in the OCR and translation pipeline.
+### What works in the current build
+
+- The Windows desktop shell opens as a Tauri application.
+- The local glossary can search and match the starter Riichi Mahjong terms.
+- The manual preview can demonstrate an in-place text patch and a hover/focus explanation.
+- GitHub Actions can build and upload a Windows installer artifact when CI succeeds.
+
+### What the current build cannot do yet
+
+- It cannot select or capture the HoloJan window.
+- It cannot create a real transparent overlay over another application.
+- It cannot recognize on-screen Japanese text.
+- It cannot translate ordinary Japanese UI text with an offline model.
+- It cannot add automatic tile identity labels.
+
+The current preview is a terminology and interaction prototype only. A successful installer build proves packaging, not live translation.
 
 ## How the live translation pipeline should work
 
@@ -195,73 +210,80 @@ Tauri uses Microsoft's WebView2 runtime to display the HTML interface. Windows 1
 
 A completely offline installer can bundle Microsoft's WebView2 offline installer, but this adds roughly 127 MB to the setup file. This is separate from translation: the translator itself does not call an online service. We will decide whether the larger fully-offline installer is worthwhile after testing the first Windows build.
 
-## Current phase and acceptance checks
+## Current milestone — capture and overlay proof
 
-The project is in the **prototype foundation stage**. The glossary/manual preview works, but live capture and translation have not started.
+<badge color="warning">Active milestone</badge>
 
-### Product acceptance — what must be true before calling it a live translator
+**Prove that HoloJan can be captured and covered by a correctly aligned, transparent, non-blocking overlay.** This is the next implementation target. Do not move on to OCR or general translation until this proof passes on a real HoloJan PC session.
 
-- Translation appears over the Japanese source word at the correct position in the HoloJan window.
-- The transparent overlay follows HoloJan when it moves or resizes and hides when HoloJan is minimized or closed.
-- Empty overlay areas do not block mouse input to the game.
-- Hovering a translated label reveals the original Japanese and a useful explanation.
-- Mahjong terms use the glossary; ordinary Japanese UI text uses the offline translation fallback.
-- Names are preserved when identifiable.
-- Unknown/low-confidence text remains untouched.
-- Labels do not flicker, drift, stack up or remain after their source disappears.
-- HoloJan remains smooth while capture and translation run.
-- CPU, GPU, memory and text-to-overlay latency are measured on a real match.
-- The full pipeline works without an internet connection after installation.
+### What this milestone will build
 
-### Milestone 0 — existing prototype
+- Select one HoloJan game window through the Windows window picker.
+- Capture that selected window only and show a diagnostic preview of the frames.
+- Create a separate transparent overlay that stays directly above the selected HoloJan window.
+- Add a temporary **manual calibration label/patch** that can be positioned over a visible Japanese word. This tests actual overlay placement without pretending OCR already exists.
+- Keep the overlay fully transparent outside the calibration label.
+- Allow normal clicks to pass through empty overlay areas to HoloJan; only the small calibration label should receive pointer input for its hover explanation.
+- Follow the game window when it moves, resizes, maximizes or changes display scaling. Hide/pause safely when it is minimized or closed.
 
-- Confirm カン → **KAN**, ロン → **RON**, チー → **CHI**, ポン → **PON**, 立直 → **RIICHI** and 役満 → **YAKUMAN** in the manual preview.
-- Hover or keyboard-focus a translated word and check the source/explanation tooltip.
-- Remember that this tests the terminology and interaction concept only; it does not test live screen translation.
+### Proof checklist — definition of done
 
-### Milestone 1 — capture and overlay foundation
+The milestone is complete only when these checks pass on the installed HoloJan PC client:
 
-- Select the HoloJan window, not the whole desktop.
-- Capture a diagnostic frame without sending or saving it by default.
-- Create a transparent overlay that tracks the selected window's bounds.
-- Verify always-on-top behavior, correct scaling/DPI, click-through behavior and safe hide/show.
-- Test windowed and borderless modes before claiming exclusive-fullscreen compatibility.
+1. **Correct capture target:** the app selects HoloJan by window, and the diagnostic preview shows HoloJan rather than the full desktop or a different window.
+2. **Live capture:** the preview updates from the selected window and reports its captured dimensions.
+3. **Correct alignment:** the overlay and captured game client area have matching bounds. A manually placed test patch can cover a chosen visible Japanese word without drifting or scaling incorrectly.
+4. **Real transparency:** the original game is visible everywhere outside the test patch; the overlay does not place an opaque rectangle over the whole game.
+5. **Non-blocking input:** clicking normal game controls through empty overlay space still activates HoloJan. The calibration label alone may accept hover/focus for its test tooltip.
+6. **Window tracking:** moving, resizing, maximizing and restoring HoloJan keeps the overlay aligned. The overlay hides or pauses when HoloJan is minimized or closed.
+7. **DPI/scaling:** alignment remains correct at the tested Windows display scaling and game window size.
+8. **Safe lifecycle:** changing the selected target or stopping capture removes the overlay and releases capture resources.
 
-### Milestone 2 — OCR
+### Evidence required to call it proven
 
-- Recognize Japanese text from changed regions.
-- Return confidence and accurate source bounding boxes.
-- Compare results with the actual visible Japanese.
-- Leave uncertain text unchanged and deduplicate repeated observations.
+- A diagnostic screenshot showing the selected HoloJan window and its captured dimensions.
+- A screenshot or short recording with the calibration patch placed over a visible Japanese word.
+- A recorded click-through test showing that a game control under a transparent overlay area still works.
+- Diagnostic values for target-window bounds, overlay bounds and display scaling, so alignment problems can be reproduced.
 
-### Milestone 3 — hybrid offline translation
+The calibration patch is test-only. **This milestone does not include OCR, automatic text detection, or real translations from the game.** It proves the capture and overlay foundation that those later systems will use.
 
-- Give Mahjong glossary matches priority.
-- Translate ordinary Japanese UI text using the selected offline Japanese-to-English model.
-- Preserve names and support context-aware wording.
-- Validate the model's speed, memory footprint and output quality on real HoloJan text.
+Detailed implementation and acceptance notes: [Capture + Overlay Proof Milestone](docs/architecture/phase-1-capture-overlay-proof.md).
 
-### Milestone 4 — live overlay integration
+## Future phases — unfinished work only
 
-- Replace only the source text area, not neighboring UI.
-- Maintain correct positions after window movement, resizing and display scaling.
-- Add hover/focus explanations without blocking normal game interaction.
-- Prevent flicker and stale labels when text changes.
+These phases are deliberately limited to work that has not been completed. When a phase is verified working, remove it from this future roadmap and update the Current application section instead.
 
-### Milestone 5 — optimization and beginner aids
+### Phase 2 — Japanese OCR and text regions
+- Recognize Japanese text from changed portions of captured frames.
+- Return the source text, OCR confidence and accurate bounding boxes in game-window coordinates.
+- Keep static text cached and avoid repeating OCR on unchanged regions.
+- Leave low-confidence text untouched.
 
-- Tune baseline sampling and short change-triggered bursts.
-- Measure CPU/GPU/RAM and text-to-overlay latency.
-- Add optional tile identity recognition and top-right tile labels after OCR/overlay is stable.
-- Add settings for pause, hide overlay, beginner tile labels and conservative/performance capture modes.
+### Phase 3 — hybrid offline translation
+- Give established Mahjong glossary terms priority.
+- Add a packaged offline Japanese-to-English model for ordinary game text, menus and dialogue.
+- Preserve recognizable player/talent names and game-specific proper nouns.
+- Benchmark translation quality, latency, CPU/RAM use and installer size.
+- Verify operation with the network disconnected.
 
-### Milestone 6 — release
+### Phase 4 — automatic in-place translation
+- Feed OCR bounding boxes and translation results into the real overlay.
+- Replace Japanese text at its original position with readable English.
+- Keep the original Japanese and explanation available on hover/focus.
+- Prevent flicker, stale labels, overlap and layout drift.
+- Keep empty overlay areas click-through.
 
-- Package OCR and translation models with the installer.
-- Test a clean Windows installation and network-disconnected operation.
-- Publish versioned Windows x64 releases with clear limitations and release notes.
+### Phase 5 — performance and HoloJan-specific polish
+- Tune sampling, caching and change detection against real matches.
+- Measure CPU, GPU, memory and text-to-overlay latency.
+- Add optional visual tile recognition and top-right beginner labels: 1–9 for Characters, Bamboo and Circles; E/S/W/N for Winds; WH/GR/RD for Dragons.
+- Add game-specific vocabulary and context handling.
 
-
+### Phase 6 — release
+- Package the OCR and translation models with the Windows installer.
+- Test clean installation, window-mode compatibility and fully offline behavior.
+- Publish versioned Windows x64 releases with clear release notes.
 
 ### What screenshots help us build HoloJan recognition
 
@@ -380,57 +402,9 @@ The intended distribution method is a Windows installer attached to a GitHub Rel
 
 Unsigned development builds may trigger a Windows SmartScreen warning. A code-signing certificate would be needed to provide a verified publisher identity.
 
-## Roadmap — do not stray from the product target
+## Future work
 
-The order below builds the actual live overlay in small, testable stages. Do not spend time expanding a glossary-only interface while capture and overlay foundations are still missing.
-
-### Phase 0 — product and terminology foundation (current prototype)
-- Keep Tauri 2 + Rust + HTML/CSS/TypeScript.
-- Preserve the working glossary, text matcher, tests and manual Lens-style preview.
-- Keep the glossary authoritative for Mahjong terms.
-- Treat the current UI as a controller/prototype, not the finished player experience.
-
-### Phase 1 — native capture and transparent overlay
-- Add selected HoloJan window discovery/selection and Windows Graphics Capture.
-- Add a separate transparent, always-on-top overlay window aligned with HoloJan.
-- Track movement, resizing, DPI, minimize/restore and target-window closure.
-- Verify empty overlay areas pass input through to the game.
-- Provide a simple pause/hide control and a diagnostic capture preview.
-
-### Phase 2 — efficient change detection and Japanese OCR
-- Add low-cost frame/region change detection.
-- Start around 3 samples/second while stable and burst up to around 8 samples/second after meaningful changes; validate and tune on real hardware.
-- OCR only changed text regions and keep only the newest pending work.
-- Return source text, confidence and source-window bounding boxes.
-- Cache stable observations and reject uncertain text rather than guessing.
-
-### Phase 3 — hybrid offline translation
-- Match Mahjong terms before general translation.
-- Select and package an offline Japanese-to-English model for ordinary UI text.
-- Preserve identifiable player/talent names and game-specific proper nouns.
-- Benchmark translation quality, latency, CPU/RAM usage and installer size.
-- Test the full pipeline while disconnected from the internet.
-
-### Phase 4 — live in-place overlay
-- Draw the English translation over the original Japanese text at its actual bounding box.
-- Keep the source Japanese and concise explanation in a hover/focus tooltip.
-- Prevent flicker, stale labels, overlapping patches and layout drift.
-- Resize/reflow translations without obscuring nearby game controls.
-- Keep the controller window separate and optional during play.
-
-### Phase 5 — HoloJan-specific polish and tile recognition
-- Tune against real HoloJan PC screenshots and game states.
-- Add menu/tutorial/result/notification/dialogue vocabulary and context rules.
-- Add optional top-right tile markers: 1–9 for Characters, Bamboo and Circles; E/S/W/N for Winds; WH/GR/RD for Dragons.
-- Use visual recognition and confidence checks for tile identity; OCR alone is not enough.
-- Measure and optimize CPU, GPU, memory and response time.
-
-### Phase 6 — release
-- Build Windows x64 installers with OCR and translation assets packaged locally.
-- Test clean installation, target-window compatibility and offline operation.
-- Publish versioned releases with known limitations and release notes.
-
-
+The active milestone and the only forward roadmap are maintained in [Current milestone — capture and overlay proof](#current-milestone--capture-and-overlay-proof) and the unfinished phases above. Completed phases are removed from the roadmap; their verified features remain listed under **Current application**.
 
 ## Contributing terminology
 
