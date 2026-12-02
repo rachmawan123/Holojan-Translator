@@ -1,0 +1,420 @@
+{
+  "schemaVersion": 1,
+  "catalogueVersion": "0.1.0",
+  "researchedAt": "2026-12-03",
+  "game": "HoloJan (ホロライブ麻雀 -ホロじゃん-)",
+  "target": "Windows PC client",
+  "status": "research-reference-only",
+  "evidencePolicy": {
+    "official": "Published by HoloJan official website or official YouTube channel.",
+    "previewReported": "Described or illustrated in a third-party hands-on/review; verify against the current release client.",
+    "needsInGameVerification": "Exact wording, layout, coordinate, scaling, visibility, and timing remain unconfirmed."
+  },
+  "sources": [
+    {
+      "id": "official-site",
+      "title": "HoloJan official website",
+      "type": "official",
+      "url": "https://www.holo-jong.com/"
+    },
+    {
+      "id": "official-youtube",
+      "title": "HoloJan official YouTube channel",
+      "type": "official",
+      "url": "https://www.youtube.com/@hololive_mahjong"
+    },
+    {
+      "id": "official-laplus-play",
+      "title": "La+ Darknesss pre-release play stream",
+      "type": "official-talent-stream",
+      "url": "https://www.youtube.com/watch?v=82AxSld-ZzY",
+      "note": "Pre-release gameplay; visual research only."
+    },
+    {
+      "id": "game8-review",
+      "title": "Game8 pre-release review (2026-11-10)",
+      "type": "third-party-preview",
+      "url": "https://game8.jp/articles/570202",
+      "note": "Article states some screens are development screens and may differ."
+    },
+    {
+      "id": "gamewatch-preview",
+      "title": "GAME Watch hands-on preview",
+      "type": "third-party-preview",
+      "url": "https://game.watch.impress.co.jp/docs/preview/2156550.html"
+    },
+    {
+      "id": "gamewatch-assist",
+      "title": "GAME Watch custom elements and assist features",
+      "type": "third-party-preview",
+      "url": "https://game.watch.impress.co.jp/docs/news/2147809.html"
+    }
+  ],
+  "screenTypes": [
+    {
+      "id": "match-table",
+      "name": "Active Mahjong match",
+      "evidence": [
+        "official-site",
+        "game8-review",
+        "gamewatch-preview"
+      ],
+      "confidence": "high-level-layout",
+      "status": "needs-current-client-verification",
+      "observations": [
+        "Four-player table/playfield",
+        "Player/character information areas",
+        "Own hand and discard/play areas",
+        "Match/score information"
+      ],
+      "exactCoordinates": null
+    },
+    {
+      "id": "beginner-assist",
+      "name": "Beginner assist",
+      "evidence": [
+        "game8-review",
+        "gamewatch-assist"
+      ],
+      "confidence": "feature-presence-reported",
+      "status": "needs-current-client-verification",
+      "observations": [
+        "Shanten count",
+        "Recommended discard/tile guidance",
+        "Wanted/needed tile information",
+        "Safe and dangerous tile indications",
+        "Yaku candidates and required tiles"
+      ],
+      "exactCoordinates": null
+    },
+    {
+      "id": "action-prompts",
+      "name": "Calls, Riichi and winning actions",
+      "evidence": [
+        "game8-review",
+        "gamewatch-preview"
+      ],
+      "confidence": "vocabulary-supported",
+      "status": "needs-visible-text-verification",
+      "terms": [
+        "CHI",
+        "PON",
+        "KAN",
+        "RIICHI",
+        "TSUMO",
+        "RON",
+        "AGARI"
+      ],
+      "note": "Dedicated voices and cut-ins are reported; exact on-screen text and prompt duration are not established."
+    },
+    {
+      "id": "mode-selection",
+      "name": "Mode selection",
+      "evidence": [
+        "official-site",
+        "game8-review"
+      ],
+      "confidence": "high-level",
+      "status": "needs-current-client-verification",
+      "terms": [
+        "Ranked Match",
+        "Tournament",
+        "Single Mode",
+        "Friend Match",
+        "Create",
+        "Join",
+        "Spectate",
+        "Game Record/Replay"
+      ]
+    },
+    {
+      "id": "lobby-character",
+      "name": "Lobby and character presentation",
+      "evidence": [
+        "official-site",
+        "gamewatch-preview"
+      ],
+      "confidence": "high-level",
+      "status": "needs-current-client-verification",
+      "observations": [
+        "Selected supporter character",
+        "Character/lobby presentation",
+        "Character names and menu actions"
+      ],
+      "note": "Preserve official talent names."
+    },
+    {
+      "id": "story-dialogue",
+      "name": "Original story dialogue",
+      "evidence": [
+        "official-site",
+        "game8-review"
+      ],
+      "confidence": "high-level",
+      "status": "needs-current-client-verification",
+      "observations": [
+        "Speaker/character labels",
+        "Speech bubbles",
+        "Narrative text"
+      ],
+      "note": "Do not treat character names or Mahjong terminology as ordinary free translation."
+    },
+    {
+      "id": "score-result",
+      "name": "Score and result",
+      "evidence": [
+        "game8-review",
+        "gamewatch-preview"
+      ],
+      "confidence": "feature-presence-reported",
+      "status": "needs-current-client-verification",
+      "observations": [
+        "Score/point announcement",
+        "Yaku names",
+        "Riichi/Agari cut-ins",
+        "Win/result presentation"
+      ],
+      "exactCoordinates": null
+    }
+  ],
+  "regions": [
+    {
+      "id": "match_table",
+      "label": "Whole match/table",
+      "priority": "P0",
+      "regionType": "semantic",
+      "bounds": null,
+      "purpose": "Full-window baseline and layout anchors."
+    },
+    {
+      "id": "player_huds",
+      "label": "Player information areas",
+      "priority": "P1",
+      "regionType": "semantic",
+      "bounds": null,
+      "purpose": "Player names, scores, round/player status."
+    },
+    {
+      "id": "own_hand",
+      "label": "Own hand area",
+      "priority": "P1",
+      "regionType": "semantic",
+      "bounds": null,
+      "purpose": "Tile hand and adjacent helper text."
+    },
+    {
+      "id": "discard_rivers",
+      "label": "Discard areas",
+      "priority": "P2",
+      "regionType": "semantic",
+      "bounds": null,
+      "purpose": "Discard context; tile faces may need image recognition rather than OCR."
+    },
+    {
+      "id": "assist_status",
+      "label": "Beginner-assist information",
+      "priority": "P0",
+      "regionType": "semantic",
+      "bounds": null,
+      "purpose": "Shanten, safe/danger, wanted tile, Yaku candidates."
+    },
+    {
+      "id": "action_prompt",
+      "label": "Transient action prompt",
+      "priority": "P0",
+      "regionType": "semantic",
+      "bounds": null,
+      "purpose": "CHI/PON/KAN/RON/TSUMO/RIICHI actions."
+    },
+    {
+      "id": "score_result",
+      "label": "Win/result overlay",
+      "priority": "P1",
+      "regionType": "semantic",
+      "bounds": null,
+      "purpose": "AGARI, Yaku, Han/Fu and points."
+    },
+    {
+      "id": "mode_select",
+      "label": "Mode selection screen",
+      "priority": "P2",
+      "regionType": "semantic",
+      "bounds": null,
+      "purpose": "Game mode labels and navigation."
+    },
+    {
+      "id": "lobby_character",
+      "label": "Lobby/character selection",
+      "priority": "P2",
+      "regionType": "semantic",
+      "bounds": null,
+      "purpose": "Character names and menu actions."
+    },
+    {
+      "id": "story_dialogue",
+      "label": "Story dialogue",
+      "priority": "P2",
+      "regionType": "semantic",
+      "bounds": null,
+      "purpose": "Dialogue text and speaker labels."
+    }
+  ],
+  "terminology": [
+    {
+      "japanese": [
+        "カン",
+        "槓"
+      ],
+      "display": "KAN",
+      "explanation": "Declare a Kan.",
+      "kind": "mahjong-native"
+    },
+    {
+      "japanese": [
+        "ロン"
+      ],
+      "display": "RON",
+      "explanation": "Win on another player's discard.",
+      "kind": "mahjong-native"
+    },
+    {
+      "japanese": [
+        "チー",
+        "吃"
+      ],
+      "display": "CHI",
+      "explanation": "Call a sequence.",
+      "kind": "mahjong-native"
+    },
+    {
+      "japanese": [
+        "ポン",
+        "碰"
+      ],
+      "display": "PON",
+      "explanation": "Call a triplet.",
+      "kind": "mahjong-native"
+    },
+    {
+      "japanese": [
+        "ツモ",
+        "自摸"
+      ],
+      "display": "TSUMO",
+      "explanation": "Win by self-draw.",
+      "kind": "mahjong-native"
+    },
+    {
+      "japanese": [
+        "リーチ",
+        "立直"
+      ],
+      "display": "RIICHI",
+      "explanation": "Declare a ready hand.",
+      "kind": "mahjong-native"
+    },
+    {
+      "japanese": [
+        "和了",
+        "アガリ"
+      ],
+      "display": "AGARI",
+      "explanation": "Winning hand / win result.",
+      "kind": "mahjong-native"
+    },
+    {
+      "japanese": [
+        "役"
+      ],
+      "display": "YAKU",
+      "explanation": "Qualifying hand pattern.",
+      "kind": "mahjong-native"
+    },
+    {
+      "japanese": [
+        "シャンテン数"
+      ],
+      "display": "SHANTEN",
+      "explanation": "Number of steps away from Tenpai.",
+      "kind": "mahjong-native"
+    },
+    {
+      "japanese": [
+        "安牌"
+      ],
+      "display": "ANPAI",
+      "explanation": "Safe tile.",
+      "kind": "mahjong-native",
+      "contextSensitive": true
+    },
+    {
+      "japanese": [
+        "危険牌"
+      ],
+      "display": "KIKENPAI",
+      "explanation": "Dangerous tile.",
+      "kind": "mahjong-native",
+      "contextSensitive": true
+    },
+    {
+      "japanese": [
+        "オススメ牌表示"
+      ],
+      "display": "Recommended tile",
+      "explanation": "Game's recommended-tile assistance feature.",
+      "kind": "game-ui"
+    },
+    {
+      "japanese": [
+        "欲しい牌表示"
+      ],
+      "display": "Wanted tile",
+      "explanation": "Game's needed/wanted-tile assistance feature.",
+      "kind": "game-ui"
+    },
+    {
+      "japanese": [
+        "役候補表示"
+      ],
+      "display": "Yaku candidates",
+      "explanation": "Game's candidate-Yaku assistance feature.",
+      "kind": "game-ui"
+    }
+  ],
+  "captureStrategy": {
+    "initialProcessedFps": {
+      "min": 1,
+      "max": 2
+    },
+    "maximumOcrWorkingWidth": 1280,
+    "selectedWindowOnly": true,
+    "newestFrameOnly": true,
+    "discardStaleFrames": true,
+    "avoidRepeatOcrOnUnchangedRegions": true,
+    "adaptiveBurstFpsProposal": 4,
+    "adaptiveBurstStatus": "proposal-not-measured",
+    "offlineProcessingTarget": true
+  },
+  "userCalibration": {
+    "firstEvidenceNeeded": "one original full-window PNG from a current HoloJan PC match",
+    "requestedScreenshotCount": 1,
+    "additionalScreenshotsOnlyWhenFeatureIsActivelyImplemented": true,
+    "usefulMetadata": [
+      "window dimensions",
+      "display scaling",
+      "windowed or fullscreen mode"
+    ],
+    "neverRequest": [
+      "account credentials",
+      "passwords",
+      "payment details"
+    ]
+  },
+  "glossaryPolicy": {
+    "primaryDisplayUsesEstablishedMahjongTerm": true,
+    "explanationsAreSecondary": true,
+    "unknownTextIsNotGuessed": true,
+    "preserveTalentAndPlayerNames": true,
+    "separateOcrErrorFromGlossaryError": true
+  }
+}

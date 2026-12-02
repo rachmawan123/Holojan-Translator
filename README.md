@@ -218,6 +218,14 @@ The initial scaffold produced several failed runs while the workflow and project
 The Windows icon has now been added to the project and explicitly configured for the NSIS installer. The next CI run must confirm that both the Rust build and the Windows installer package succeed. Do not treat an installer as available until the Actions run is green and the artifact is visible.
 
 
+
+## HoloJan UI reference catalogue
+
+The first public-reference research pass is documented in [the HoloJan UI Reference Catalogue](docs/research/holojan-ui-reference-catalogue.md). It maps the known match screen, beginner assistance, calls/wins, menus, lobby/story and score/result screens. A machine-readable companion catalogue is available at `docs/research/holojan-ui-reference-catalogue.json`.
+
+The catalogue distinguishes official references, third-party pre-release reports and details that still require verification against the installed PC client. It intentionally does **not** invent pixel coordinates. The initial calibration input is one original full-window screenshot from a current PC match.
+
+
 ## Run the development app (Windows)
 
 The application uses a Tauri desktop shell with a web frontend.
