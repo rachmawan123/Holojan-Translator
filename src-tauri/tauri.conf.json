@@ -33,6 +33,9 @@
     ],
     "category": "Utility",
     "shortDescription": "Mahjong-native screen translation for HoloJan",
-    "longDescription": "A local Windows companion that translates visible HoloJan text using familiar Riichi Mahjong terminology."
+    "longDescription": "A local Windows companion that translates visible HoloJan text using familiar Riichi Mahjong terminology.",
+    "icon": [
+      "icons/icon.ico"
+    ]
   }
 }

@@ -98,6 +98,126 @@ These are design targets. Actual CPU/GPU use and OCR accuracy must be measured w
 
 Features marked planned are not available yet. The first release should not be described as a live screen translator until capture, OCR and overlay behavior have been implemented and tested together.
 
+
+
+## How the translation system works
+
+The translator is designed as a **local OCR + glossary matching system**, not a general-purpose online translation service.
+
+### The pipeline
+
+1. **Capture the game window (planned).** The user chooses the HoloJan window. The native Windows layer samples it at a low rate (initial target: 1–2 frames per second), rather than recording or processing every game frame.
+2. **Recognize Japanese text (planned).** A local Japanese OCR engine reads the visible characters from the sampled image. The OCR model and required runtime will be included with the app so recognition can run on the player's PC.
+3. **Normalize the text (implemented for manual input).** The matcher applies Unicode NFKC normalization and case normalization. This helps treat compatible Japanese/ASCII forms consistently.
+4. **Match the local glossary (implemented).** The matcher checks known Japanese spellings, kanji variants, and romanized aliases against the local glossary. Longer matches take priority over shorter overlapping entries.
+5. **Show a Mahjong-native result (implemented in the preview).** The UI presents the original Japanese text, the preferred Mahjong display term, and a short explanation. Unknown text is left unmatched rather than being guessed.
+
+### Example
+
+| Text detected | Main display | Explanation |
+|---|---|---|
+| カン | **KAN** | Declare a Kan (four tiles of the same type) |
+| ロン | **RON** | Win using another player's discard |
+| チー | **CHI** | Call a sequence |
+| ポン | **PON** | Call a triplet |
+| 役満 | **YAKUMAN** | Top-limit hand value |
+
+The longer-match rule matters. For example, **役満** must be recognized as **YAKUMAN**, not split and displayed as the shorter **YAKU** entry.
+
+The primary display is the term a Mahjong player expects to read. The explanation is there to clarify the meaning; it must not replace accepted table terminology with a literal dictionary phrase such as "Quad Call".
+
+### Why translation does not need the internet
+
+The translation work is performed on the PC:
+
+- The glossary is shipped as local application data.
+- Text normalization and term matching run inside the application.
+- The planned OCR engine and Japanese recognition model will be packaged with the Windows release.
+- No text or screenshot needs to be sent to Google Translate, a cloud AI service, or a translation API.
+- No account, API key, subscription, or translation server is required.
+
+Once the app and its local OCR assets are installed, **screen recognition and glossary translation are intended to work offline**. Internet access is only needed to download the installer or optional future app/glossary updates.
+
+**Current limitation:** live capture and OCR are not implemented yet. The current preview translates text entered by the user using the local glossary. We will only mark the offline OCR pipeline complete after the OCR engine/model has been bundled and tested with the network disconnected.
+
+### Installation note: WebView2
+
+Tauri uses Microsoft's WebView2 runtime to display the HTML interface. Windows 10 version 1803 and later, and Windows 11, normally include WebView2. The current small-installer configuration uses Tauri's default WebView2 bootstrapper behavior, which may need internet access if WebView2 is missing or damaged on a particular PC.
+
+A completely offline installer can bundle Microsoft's WebView2 offline installer, but this adds roughly 127 MB to the setup file. This is separate from translation: the translator itself does not call an online service. We will decide whether the larger fully-offline installer is worthwhile after testing the first Windows build.
+
+## Current phase and acceptance checks
+
+The project is currently in **Phase 1 — Desktop foundation and terminology preview**.
+
+### Phase 1 — what to check
+
+When a downloadable build is available, please check:
+
+- Enter `カン`: the main result must be **KAN**, never "Quad Call".
+- Enter `ロン`: the main result must be **RON**.
+- Enter `チー`: the main result must be **CHI**.
+- Enter `ポン`: the main result must be **PON**.
+- Enter `立直`: the main result must be **RIICHI**.
+- Enter `役満`: it must resolve to **YAKUMAN**, not YAKU.
+- Enter an unknown Japanese phrase: it should show no match, not invent a translation.
+- Search the glossary by Japanese spelling and English/Romaji spelling.
+
+Please tell us if a displayed term feels unnatural to a Riichi Mahjong player. The glossary is meant to follow player terminology, not literal dictionary translations.
+
+### Phase 2 — what we will ask you to check
+
+Once window capture is implemented, we will ask you to:
+
+1. Start HoloJan and open a normal match.
+2. Start the translator and select the HoloJan window in the capture picker.
+3. Confirm the app captures HoloJan only, not another window or your whole desktop.
+4. Try 1 FPS and 2 FPS and report whether the game remains smooth.
+5. Check the app when HoloJan is resized, minimized, restored, or switched between windowed and fullscreen modes.
+6. Confirm that OCR text matches what is visibly written in the game.
+
+We will provide a simple diagnostic/export action before asking for technical logs. It should collect app version, capture settings, OCR text and confidence values. A screenshot should only be attached when the user explicitly chooses to share it; diagnostics must not silently upload game images.
+
+### What screenshots help us build HoloJan recognition
+
+You can help before live capture is ready by sharing original PNG screenshots from HoloJan. Useful examples are:
+
+- A full match screen showing the table and the positions of the UI panels.
+- Screens where a **CHI**, **PON**, **KAN**, **RON**, **TSUMO**, or **RIICHI** prompt is visible.
+- Tutorial or help screens that explain rules.
+- Menus, settings, match results, score breakdowns, and notifications.
+- Any character dialogue or event text that you would like translated.
+
+For each image, please include a short note describing the screen (for example, "ranked match, Kan prompt") and the Mahjong term you expect to see if it is not obvious. Original full-resolution PNGs are best. A separate enlarged crop of small text is useful, but please keep the original full screen too. You may cover account IDs or personal details, but avoid covering, recoloring, or compressing the Japanese text we need to recognize.
+
+Do not send passwords, account credentials, payment information, or other private data.
+
+### How we will report OCR problems
+
+For a future recognition report, the useful evidence is:
+
+- The original Japanese characters visible in the game.
+- What the app detected.
+- What the app displayed.
+- Where on the game screen the text appeared.
+- Whether the text was animated, small, glowing, or partially obscured.
+
+This lets us distinguish an OCR problem (wrong characters detected) from a glossary problem (correct characters, wrong Mahjong term).
+
+## GitHub Actions and CI status
+
+GitHub Actions runs checks whenever code is pushed. A red **X** means that particular commit's workflow ended in failure; it does not mean the repository or the game itself is broken. Older failed runs remain in the Actions history even after the underlying problem has been fixed.
+
+The initial scaffold produced several failed runs while the workflow and project were being brought up:
+
+- **Run #1:** the Node setup step expected a package lock file for npm caching; that cache setting was removed.
+- **Runs #2–#4:** the glossary tests passed, but strict TypeScript checking caught nullable DOM element references. The element lookup was corrected.
+- **Run #5:** glossary tests and the frontend build passed; the Rust build then found that the Windows application icon was missing.
+- **Run #6:** the glossary tests and frontend build also passed; Windows installer packaging stopped for the same missing `src-tauri/icons/icon.ico` file. The artifact upload was skipped because packaging had failed.
+
+The Windows icon has now been added to the project and explicitly configured for the NSIS installer. The next CI run must confirm that both the Rust build and the Windows installer package succeed. Do not treat an installer as available until the Actions run is green and the artifact is visible.
+
+
 ## Run the development app (Windows)
 
 The application uses a Tauri desktop shell with a web frontend.
