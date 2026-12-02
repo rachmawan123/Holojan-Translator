@@ -212,7 +212,7 @@ A completely offline installer can bundle Microsoft's WebView2 offline installer
 
 ## Current milestone — capture and overlay proof
 
-<badge color="warning">Active milestone</badge>
+**Status: ACTIVE MILESTONE**
 
 **Prove that HoloJan can be captured and covered by a correctly aligned, transparent, non-blocking overlay.** This is the next implementation target. Do not move on to OCR or general translation until this proof passes on a real HoloJan PC session.
 
@@ -401,10 +401,6 @@ The intended distribution method is a Windows installer attached to a GitHub Rel
 **There is no downloadable installer until a GitHub Actions release build has completed successfully and an installer has been attached to a Release.** Check the repository's [Releases](https://github.com/rachmawan123/Holojan-Translator/releases) page for published builds.
 
 Unsigned development builds may trigger a Windows SmartScreen warning. A code-signing certificate would be needed to provide a verified publisher identity.
-
-## Future work
-
-The active milestone and the only forward roadmap are maintained in [Current milestone — capture and overlay proof](#current-milestone--capture-and-overlay-proof) and the unfinished phases above. Completed phases are removed from the roadmap; their verified features remain listed under **Current application**.
 
 ## Contributing terminology
 
