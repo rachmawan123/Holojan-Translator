@@ -105,6 +105,30 @@ Preview material shows score-announcement/point reporting screens and character-
 
 The capture scheduler should temporarily increase sampling when a large visual change or a likely modal/action region change is detected. That is a future optimization, not a current feature.
 
+### 2.7 Beginner-friendly tile identity markers
+
+A user-requested beginner aid is to place a compact identity marker in the **top-right corner of each recognized tile**. This is a tile-recognition overlay, not a translation of the game's UI text.
+
+| Tile group | Tile identity | Corner marker |
+|---|---|---|
+| Characters (Manzu / 萬子) | 1–9 | **1–9** |
+| Bamboo (Souzu / 索子) | 1–9 | **1–9** |
+| Circles (Pinzu / 筒子) | 1–9 | **1–9** |
+| Winds | East, South, West, North | **E**, **S**, **W**, **N** |
+| Dragons | White, Green, Red | **WH**, **GR**, **RD** |
+
+The number indicates rank; the original tile art continues to identify which numbered suit it belongs to. The honor abbreviations are deliberately distinct: **W** means West Wind, while **WH** means White Dragon. A hover/focus explanation should reveal the full tile name.
+
+Display requirements:
+
+- Keep the marker small, high-contrast and inside the tile's top-right corner.
+- Preserve the original tile artwork and do not cover important symbols, red-five colouring or game status indicators.
+- Make the labels optional with a beginner-label toggle.
+- Render a marker only when the tile's identity is recognized confidently; leave uncertain tiles unchanged.
+- Keep this feature separate from the Japanese text overlay and glossary.
+
+This feature needs **visual tile recognition**, not OCR alone. It is planned for the HoloJan-specific tile-recognition phase; it is not implemented in the current text-preview build. Exact marker size and contrast should be calibrated against a real PC match screenshot.
+
 ## 3. Candidate semantic capture regions
 
 The first capture implementation should capture the selected HoloJan window as a whole. These candidate regions describe where later region-of-interest (ROI) processing may be useful. **No fixed pixel coordinates are assigned yet.**
