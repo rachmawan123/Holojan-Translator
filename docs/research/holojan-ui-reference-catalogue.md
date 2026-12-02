@@ -189,15 +189,17 @@ Each OCR observation should keep these fields separate:
 - `tooltip_explanation`: Mahjong-native explanation displayed on hover/focus.
 - `region_id`: semantic region, if known.
 - `glossary_id`: matched term ID, if any.
-- `display_term`: preferred Mahjong/UI wording.
-- `explanation`: optional clarification.
-- `status`: `matched`, `unknown`, `low_confidence`, or `needs_review`.
+- `display_term`: preferred Mahjong/UI wording or the offline Japanese-to-English result.
+- `explanation`: optional clarification, especially for Mahjong-native terms.
+- `translation_source`: `mahjong_glossary`, `offline_machine_translation`, `preserved_name`, or `untranslated`.
+- `translation_confidence`: translation confidence when available; keep it separate from OCR confidence.
+- `status`: `matched`, `translated`, `preserved`, `unknown`, `low_confidence`, or `needs_review`.
 
 If the OCR confidence is low or the glossary has no entry, retain the raw text and mark it unknown. Do not cover or replace unknown text.
 
 ### In-place translation overlay
 
-For a matched term, the overlay renderer uses the OCR source bounding box to place a readable translation patch over the Japanese text, rather than adding a separate translation list. The patch shows the preferred term (for example, カン becomes **KAN**). Hovering or keyboard-focusing that label reveals the original Japanese text and its glossary explanation. The original OCR text must remain available in metadata even while visually covered. If text cannot be matched confidently, leave the original pixels untouched.
+For a recognized word or compact text block, the native transparent overlay window uses the OCR source bounding box to place a readable English translation patch over the Japanese text, rather than adding a separate translation list. Mahjong glossary matches take priority (for example, カン becomes **KAN**); ordinary Japanese UI text uses the packaged offline Japanese-to-English fallback. Hovering or keyboard-focusing that label reveals the original Japanese text and a useful explanation where applicable. The original OCR text must remain available in metadata even while visually covered. If OCR or translation confidence is too low, leave the original pixels untouched. The overlay follows the selected game's window bounds and should pass mouse input through except at interactive labels.
 
 ## 5. Test matrix for the real PC client
 
@@ -253,4 +255,4 @@ The following are research links, not assets copied into this repository. Screen
 - Character dialogue and decorative effects may be animated and need a different sampling policy.
 - This catalogue does not authorize copying HoloJan game art/assets into the app.
 
-**Next implementation target:** Phase 2 — capture the selected Windows game window and produce a diagnostic frame preview. Use this catalogue to choose the first regions to inspect, then revise it using one real PC match screenshot.
+**Next implementation target:** Phase 1 — build the selected-window capture and transparent overlay foundation together. First prove that the overlay tracks HoloJan and does not block normal gameplay. Then use one original PC match screenshot to calibrate capture coordinates and the next OCR regions.
