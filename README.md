@@ -4,7 +4,7 @@ A lightweight Windows companion for **HoloJan (ホロじゃん)** that reads vis
 
 The goal is not literal Japanese-to-English translation. The goal is to help players understand the game without replacing mahjong terms they already know.
 
-> **Project status:** Early development. The repository is being initialized. The first application foundation will provide a terminology preview; live game capture and OCR are planned milestones, not finished features yet.
+> **Project status:** Early development. The repository now contains a Tauri desktop shell, a searchable starter glossary, a text translation preview, and Windows CI/release workflow definitions. Live game capture and OCR are planned milestones, not finished features yet.
 
 ## Translation philosophy
 
@@ -94,7 +94,7 @@ These are design targets. Actual CPU/GPU use and OCR accuracy must be measured w
 | Automatic on-screen translation | Planned |
 | Floating / always-on-top panel | Planned |
 | OCR region selection and tuning | Planned |
-| Windows installer from GitHub Actions | Workflow foundation planned |
+| Windows installer from GitHub Actions | Release workflow added; build not yet verified |
 
 Features marked planned are not available yet. The first release should not be described as a live screen translator until capture, OCR and overlay behavior have been implemented and tested together.
 
