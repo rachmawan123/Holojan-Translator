@@ -416,5 +416,89 @@
     "unknownTextIsNotGuessed": true,
     "preserveTalentAndPlayerNames": true,
     "separateOcrErrorFromGlossaryError": true
+  },
+  "tileCornerMarkers": {
+    "status": "planned-user-request",
+    "purpose": "Optional beginner aid that identifies recognized Mahjong tiles without changing the original game artwork.",
+    "placement": "top-right-corner-of-tile",
+    "toggle": "Show beginner tile labels",
+    "numberedSuits": [
+      {
+        "id": "manzu",
+        "name": "Characters",
+        "japanese": "萬子",
+        "markers": "1-9",
+        "meaning": "Tile rank"
+      },
+      {
+        "id": "souzu",
+        "name": "Bamboo",
+        "japanese": "索子",
+        "markers": "1-9",
+        "meaning": "Tile rank"
+      },
+      {
+        "id": "pinzu",
+        "name": "Circles",
+        "japanese": "筒子",
+        "markers": "1-9",
+        "meaning": "Tile rank"
+      }
+    ],
+    "honors": {
+      "winds": [
+        {
+          "tile": "East Wind",
+          "japanese": "東",
+          "marker": "E"
+        },
+        {
+          "tile": "South Wind",
+          "japanese": "南",
+          "marker": "S"
+        },
+        {
+          "tile": "West Wind",
+          "japanese": "西",
+          "marker": "W"
+        },
+        {
+          "tile": "North Wind",
+          "japanese": "北",
+          "marker": "N"
+        }
+      ],
+      "dragons": [
+        {
+          "tile": "White Dragon",
+          "japanese": "白",
+          "marker": "WH"
+        },
+        {
+          "tile": "Green Dragon",
+          "japanese": "發",
+          "marker": "GR"
+        },
+        {
+          "tile": "Red Dragon",
+          "japanese": "中",
+          "marker": "RD"
+        }
+      ],
+      "distinctionNote": "WH is used for White Dragon so it cannot be confused with W for West Wind."
+    },
+    "tooltip": "Reveal the full tile name on hover or keyboard focus when the overlay supports it.",
+    "visualRules": [
+      "Keep markers compact, high-contrast and within the top-right corner of the tile.",
+      "Preserve original tile artwork, symbols, red-five colouring and game indicators.",
+      "Do not render a marker when tile identity confidence is insufficient; leave the tile unchanged.",
+      "Keep tile identity markers separate from Japanese text translation."
+    ],
+    "recognitionRequirements": {
+      "requiresVisualTileRecognition": true,
+      "ocrAloneIsSufficient": false,
+      "useConfidenceThreshold": true
+    },
+    "implementationNote": "Planned for HoloJan-specific tile-recognition work; not implemented in the current text-preview build."
   }
 }
