@@ -252,6 +252,24 @@ When OCR is implemented, each recognized text item must include a bounding box i
 This current preview demonstrates the interaction using manually entered text; it does **not** yet draw translations over a real HoloJan screenshot. Live position-aware overlay rendering remains part of Phase 4, after capture and OCR can supply reliable bounding boxes.
 
 
+## Beginner-friendly tile identity markers
+
+Add an optional, small marker in the **top-right corner of each recognized Mahjong tile** so newer players can identify tiles at a glance. This is separate from Japanese text translation: the original HoloJan tile artwork stays visible and unchanged.
+
+| Tile group | Corner marker |
+|---|---|
+| Characters (Manzu) | Rank **1–9** |
+| Bamboo (Souzu) | Rank **1–9** |
+| Circles (Pinzu) | Rank **1–9** |
+| Winds | **E**, **S**, **W**, **N** |
+| Dragons | **WH** (White), **GR** (Green), **RD** (Red) |
+
+The same numeric rank is used across all three numbered suits; the suit remains identifiable from the original tile design. Honor labels use distinct abbreviations, especially **WH** for White Dragon so it cannot be confused with **W** for West Wind. A hover/focus help label should reveal the full tile name (for example, "East Wind" or "White Dragon").
+
+The labels should be optional through a beginner-label setting, compact, high-contrast and positioned without hiding the tile's original symbols, red-five colouring or game indicators. Only show a marker when the tile identity is recognized confidently; leave uncertain tiles untouched.
+
+**Implementation status:** planned. This requires visual tile recognition in addition to Japanese text OCR, so it belongs in the later HoloJan-specific tile-recognition work. It is not part of the current text-preview build.
+
 ## Run the development app (Windows)
 
 The application uses a Tauri desktop shell with a web frontend.
@@ -316,6 +334,7 @@ Unsigned development builds may trigger a Windows SmartScreen warning. A code-si
 
 ### Phase 5 — HoloJan-specific polish
 - Tune against real HoloJan screenshots and game states.
+- Add visual tile recognition and optional top-right beginner labels: 1–9 for Characters, Bamboo and Circles; E/S/W/N for Winds; WH/GR/RD for Dragons.
 - Add menu, tutorial, match result, notification and character-specific vocabulary.
 - Handle stylized, animated and short-lived text.
 - Measure CPU, GPU, memory and OCR latency.
