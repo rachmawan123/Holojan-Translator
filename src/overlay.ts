@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import "./overlay.css";
 
 function requiredElement<T extends HTMLElement>(selector: string): T {
@@ -17,6 +18,20 @@ let pointerStartY = 0;
 let leftStart = leftPercent;
 let topStart = topPercent;
 
+function publishInteractionState(isDragging: boolean): void {
+  const bounds = patch.getBoundingClientRect();
+  const scale = window.devicePixelRatio || 1;
+  void invoke("update_overlay_interaction", {
+    left: Math.round(bounds.left * scale),
+    top: Math.round(bounds.top * scale),
+    width: Math.max(1, Math.round(bounds.width * scale)),
+    height: Math.max(1, Math.round(bounds.height * scale)),
+    dragging: isDragging
+  }).catch((error: unknown) => {
+    console.error("Could not update overlay hitbox:", error);
+  });
+}
+
 function applyPosition(): void {
   patch.style.left = leftPercent + "%";
   patch.style.top = topPercent + "%";
@@ -29,6 +44,7 @@ patch.addEventListener("pointerdown", (event: PointerEvent) => {
   leftStart = leftPercent;
   topStart = topPercent;
   patch.setPointerCapture(event.pointerId);
+  publishInteractionState(true);
   event.preventDefault();
 });
 
@@ -44,8 +60,20 @@ patch.addEventListener("pointermove", (event: PointerEvent) => {
 function stopDragging(event: PointerEvent): void {
   dragging = false;
   if (patch.hasPointerCapture(event.pointerId)) patch.releasePointerCapture(event.pointerId);
+  publishInteractionState(false);
 }
 
 patch.addEventListener("pointerup", stopDragging);
 patch.addEventListener("pointercancel", stopDragging);
-patch.addEventListener("lostpointercapture", () => { dragging = false; });
+patch.addEventListener("lostpointercapture", () => {
+  if (dragging) {
+    dragging = false;
+    publishInteractionState(false);
+  }
+});
+
+window.addEventListener("resize", () => {
+  requestAnimationFrame(() => publishInteractionState(dragging));
+});
+new ResizeObserver(() => publishInteractionState(dragging)).observe(patch);
+requestAnimationFrame(() => publishInteractionState(false));

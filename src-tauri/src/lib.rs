@@ -24,18 +24,14 @@ mod windows_capture_backend {
         RgbaImage,
     };
     use serde::Serialize;
-    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
     use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State};
     use windows::Win32::{
-        Foundation::HWND,
+        Foundation::{HWND, POINT},
         System::Threading::GetCurrentProcessId,
         UI::{
             HiDpi::GetDpiForWindow,
             WindowsAndMessaging::{
-                GetForegroundWindow, GetWindowLongPtrW, IsIconic, IsWindow, IsWindowVisible,
-                SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos, GWL_EXSTYLE,
-                LWA_COLORKEY, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-                SWP_NOZORDER, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+                GetCursorPos, GetForegroundWindow, IsIconic, IsWindow, IsWindowVisible,
             },
         },
     };
@@ -59,11 +55,21 @@ mod windows_capture_backend {
         title: String,
     }
 
+    #[derive(Clone, Copy)]
+    struct OverlayHitbox {
+        left: i32,
+        top: i32,
+        width: i32,
+        height: i32,
+    }
+
     #[derive(Clone)]
     pub struct CaptureState {
         target: Arc<Mutex<Option<CaptureTarget>>>,
         control: Arc<Mutex<Option<PreviewCaptureControl>>>,
         active: Arc<AtomicBool>,
+        patch_hitbox: Arc<Mutex<Option<OverlayHitbox>>>,
+        force_pointer_interaction: Arc<AtomicBool>,
     }
 
     impl Default for CaptureState {
@@ -72,6 +78,8 @@ mod windows_capture_backend {
                 target: Arc::new(Mutex::new(None)),
                 control: Arc::new(Mutex::new(None)),
                 active: Arc::new(AtomicBool::new(false)),
+                patch_hitbox: Arc::new(Mutex::new(None)),
+                force_pointer_interaction: Arc::new(AtomicBool::new(false)),
             }
         }
     }
@@ -223,51 +231,23 @@ mod windows_capture_backend {
         }
     }
 
-    // Windows decides where mouse messages go for a layered window from its
-    // transparency mask. The magenta page background is the color key:
-    // those pixels reveal HoloJan and pass clicks through, while the opaque
-    // calibration patch remains hit-testable. Intentionally do NOT set
-    // WS_EX_TRANSPARENT; that would make the patch itself click-through.
-    fn configure_overlay_hit_testing(app: &AppHandle) -> Result<(), String> {
-        let overlay = app
-            .get_webview_window("overlay")
-            .ok_or_else(|| "The calibration overlay window was not created".to_string())?;
-
-        let handle = overlay
-            .window_handle()
-            .map_err(|error| format!("Could not get overlay HWND: {error}"))?;
-        let RawWindowHandle::Win32(win32_handle) = handle.as_raw() else {
-            return Err("The calibration overlay requires a Win32 window handle".to_string());
-        };
-        let hwnd = HWND(win32_handle.hwnd.get() as *mut c_void);
-
-        unsafe {
-            let current_style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
-            let layered_style =
-                current_style | WS_EX_LAYERED.0 as isize | WS_EX_NOACTIVATE.0 as isize;
-            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, layered_style);
-
-            SetWindowPos(
-                hwnd,
-                None,
-                0,
-                0,
-                0,
-                0,
-                SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
-            )
-            .map_err(|error| format!("Could not apply layered overlay style: {error}"))?;
-
-            // COLORREF is 0x00BBGGRR, so this value is RGB magenta (#FF00FF).
-            SetLayeredWindowAttributes(
-                hwnd,
-                windows::Win32::Foundation::COLORREF(0x00FF00FF),
-                255,
-                LWA_COLORKEY,
-            )
-            .map_err(|error| format!("Could not enable overlay color-key hit testing: {error}"))?;
+    #[tauri::command]
+    pub fn update_overlay_interaction(
+        left: i32,
+        top: i32,
+        width: i32,
+        height: i32,
+        dragging: bool,
+        state: State<'_, CaptureState>,
+    ) -> Result<(), String> {
+        if width <= 0 || height <= 0 {
+            return Err("Overlay patch bounds must have a positive size".to_string());
         }
 
+        *state.patch_hitbox.lock()
+            .map_err(|_| "Overlay interaction state is unavailable".to_string())? =
+            Some(OverlayHitbox { left, top, width, height });
+        state.force_pointer_interaction.store(dragging, Ordering::SeqCst);
         Ok(())
     }
 
@@ -410,23 +390,37 @@ mod windows_capture_backend {
         Ok(())
     }
 
+    fn set_overlay_cursor_ignored(
+        app: &AppHandle,
+        ignore: bool,
+        last_state: &mut Option<bool>,
+    ) {
+        if *last_state == Some(ignore) { return; }
+        if let Some(overlay) = app.get_webview_window("overlay") {
+            if overlay.set_ignore_cursor_events(ignore).is_ok() {
+                *last_state = Some(ignore);
+            }
+        }
+    }
+
     fn spawn_window_tracker(app: AppHandle, state: CaptureState) {
         thread::spawn(move || {
             let mut overlay_visible = false;
             let mut previous_geometry: Option<(i32, i32, u32, u32, u32)> = None;
             let mut previous_status = String::new();
+            let mut cursor_ignored: Option<bool> = None;
 
             loop {
-                thread::sleep(Duration::from_millis(90));
+                // Also serves as the cursor hit-test loop. The native cursor mode
+                // is changed only when entering or leaving the calibration patch.
+                thread::sleep(Duration::from_millis(16));
                 if app.get_webview_window("main").is_none() {
                     stop_capture_session(&state);
                     break;
                 }
                 if !state.active.load(Ordering::SeqCst) {
-                    if overlay_visible {
-                        hide_overlay(&app);
-                        overlay_visible = false;
-                    }
+                    set_overlay_cursor_ignored(&app, true, &mut cursor_ignored);
+                    if overlay_visible { hide_overlay(&app); overlay_visible = false; }
                     previous_geometry = None;
                     previous_status.clear();
                     continue;
@@ -435,6 +429,7 @@ mod windows_capture_backend {
                 let target = state.target.lock().ok().and_then(|slot| slot.clone());
                 let Some(target) = target else {
                     stop_capture_session(&state);
+                    set_overlay_cursor_ignored(&app, true, &mut cursor_ignored);
                     hide_overlay(&app);
                     overlay_visible = false;
                     continue;
@@ -443,9 +438,8 @@ mod windows_capture_backend {
                 let hwnd = HWND(target.hwnd as *mut c_void);
                 if !unsafe { IsWindow(hwnd).as_bool() } {
                     stop_capture_session(&state);
-                    if let Ok(mut slot) = state.target.lock() {
-                        *slot = None;
-                    }
+                    if let Ok(mut slot) = state.target.lock() { *slot = None; }
+                    set_overlay_cursor_ignored(&app, true, &mut cursor_ignored);
                     hide_overlay(&app);
                     overlay_visible = false;
                     previous_geometry = None;
@@ -456,9 +450,8 @@ mod windows_capture_backend {
                 let minimized = unsafe { IsIconic(hwnd).as_bool() };
                 let visible = unsafe { IsWindowVisible(hwnd).as_bool() };
                 if minimized || !visible {
-                    if overlay_visible {
-                        hide_overlay(&app);
-                    }
+                    set_overlay_cursor_ignored(&app, true, &mut cursor_ignored);
+                    if overlay_visible { hide_overlay(&app); }
                     overlay_visible = false;
                     previous_geometry = None;
                     if previous_status != "minimized" {
@@ -470,9 +463,8 @@ mod windows_capture_backend {
 
                 let foreground = unsafe { GetForegroundWindow() };
                 if foreground.0 != hwnd.0 {
-                    if overlay_visible {
-                        hide_overlay(&app);
-                    }
+                    set_overlay_cursor_ignored(&app, true, &mut cursor_ignored);
+                    if overlay_visible { hide_overlay(&app); }
                     overlay_visible = false;
                     previous_geometry = None;
                     if previous_status != "background" {
@@ -483,15 +475,10 @@ mod windows_capture_backend {
                 }
 
                 let window = Window::from_raw_hwnd(target.hwnd as *mut c_void);
-                let rect = match window.rect() {
-                    Ok(rect) => rect,
-                    Err(_) => continue,
-                };
+                let rect = match window.rect() { Ok(rect) => rect, Err(_) => continue };
                 let width = (rect.right - rect.left).max(0) as u32;
                 let height = (rect.bottom - rect.top).max(0) as u32;
-                if width == 0 || height == 0 {
-                    continue;
-                }
+                if width == 0 || height == 0 { continue; }
                 let dpi = unsafe { GetDpiForWindow(hwnd) };
                 let dpi = if dpi == 0 { 96 } else { dpi };
                 let geometry_key = (rect.left, rect.top, width, height, dpi);
@@ -515,11 +502,31 @@ mod windows_capture_backend {
 
                 if !overlay_visible {
                     if let Some(overlay) = app.get_webview_window("overlay") {
-                        if overlay.show().is_ok() {
-                            overlay_visible = true;
-                        }
+                        if overlay.show().is_ok() { overlay_visible = true; }
                     }
                 }
+
+                let force_interaction = state.force_pointer_interaction.load(Ordering::SeqCst);
+                let hitbox = state.patch_hitbox.lock().ok().and_then(|value| *value);
+                let mut cursor = POINT::default();
+                let cursor_available = unsafe { GetCursorPos(&mut cursor).is_ok() };
+                let cursor_inside_patch = if force_interaction {
+                    true
+                } else if cursor_available {
+                    hitbox.is_some_and(|patch| {
+                        let local_x = cursor.x - rect.left;
+                        let local_y = cursor.y - rect.top;
+                        local_x >= patch.left
+                            && local_y >= patch.top
+                            && local_x < patch.left.saturating_add(patch.width)
+                            && local_y < patch.top.saturating_add(patch.height)
+                    })
+                } else { false };
+
+                // Empty overlay surface passes input to HoloJan. Only the
+                // small patch (or an active drag) enables overlay input.
+                set_overlay_cursor_ignored(&app, !cursor_inside_patch, &mut cursor_ignored);
+
                 if previous_status != "capturing" {
                     emit_status(&app, "capturing", format!("Capturing {} · overlay aligned", target.title), Some(target.title.clone()));
                     previous_status = "capturing".to_string();
@@ -531,7 +538,11 @@ mod windows_capture_backend {
     pub fn install(app: &mut tauri::App) -> Result<(), String> {
         let state = CaptureState::default();
         app.manage(state.clone());
-        configure_overlay_hit_testing(app.handle())?;
+        let overlay = app.get_webview_window("overlay")
+            .ok_or_else(|| "The calibration overlay window was not created".to_string())?;
+        // Start click-through immediately; the overlay JS reports its patch bounds on load.
+        overlay.set_ignore_cursor_events(true)
+            .map_err(|error| format!("Could not initialize overlay click-through: {error}"))?;
         spawn_window_tracker(app.handle().clone(), state);
         Ok(())
     }
@@ -539,7 +550,7 @@ mod windows_capture_backend {
 
 #[cfg(target_os = "windows")]
 use windows_capture_backend::{
-    list_capture_windows, select_capture_window, start_capture, stop_capture,
+    list_capture_windows, select_capture_window, start_capture, stop_capture, update_overlay_interaction,
 };
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -557,7 +568,8 @@ pub fn run() {
                 list_capture_windows,
                 select_capture_window,
                 start_capture,
-                stop_capture
+                stop_capture,
+                update_overlay_interaction
             ])
             .run(tauri::generate_context!())
             .expect("error while running HoloJan Translator");

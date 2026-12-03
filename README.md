@@ -226,7 +226,7 @@ The first capture-and-overlay implementation is now in the Windows app. This mil
 - Show a locally generated, downscaled diagnostic preview with original frame dimensions.
 - Create a separate borderless, always-on-top overlay window and track the selected game window's screen bounds and DPI.
 - Show a draggable **manual calibration patch** that can be placed over an actual Japanese word. Its tooltip explicitly identifies it as a test patch, not OCR translation.
-- Use a native Windows layered window with a color-keyed background. Keyed empty pixels should reveal the game and pass mouse input through; the opaque patch should remain interactive. The implementation deliberately does not set whole-window `WS_EX_TRANSPARENT`.
+- Use a transparent Tauri overlay and a native cursor-region hit test. Tauri's ignore-cursor setting is enabled while the cursor is outside the small patch and disabled only inside the patch or during dragging. This keeps the rest of the window click-through while retaining patch hover and drag input.
 - Hide the overlay when the game is minimized, hidden, closed or no longer the foreground app. Stop capture and clear the overlay when the user presses Stop Capture.
 
 The diagnostic preview is rate-limited to approximately 3 updates per second when frames are available and reduced to a maximum 960-pixel long edge. This is an initial preview setting, not a performance benchmark or an OCR rate.
