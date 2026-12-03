@@ -215,41 +215,43 @@ A completely offline installer can bundle Microsoft's WebView2 offline installer
 
 ## Current milestone — capture and overlay proof
 
-**Status: ACTIVE MILESTONE**
+**Status: ACTIVE — implementation in code; real HoloJan proof still required**
 
-**Prove that HoloJan can be captured and covered by a correctly aligned, transparent, non-blocking overlay.** This is the next implementation target. Do not move on to OCR or general translation until this proof passes on a real HoloJan PC session.
+The first capture-and-overlay implementation is now in the Windows app. This milestone remains active until the complete proof checklist passes on the actual HoloJan PC client and the user's Windows display setup.
 
-### What this milestone will build
+### Implemented in the current build
 
-- Select one HoloJan game window through the Windows window picker.
-- Capture that selected window only and show a diagnostic preview of the frames.
-- Create a separate transparent overlay that stays directly above the selected HoloJan window.
-- Add a temporary **manual calibration label/patch** that can be positioned over a visible Japanese word. This tests actual overlay placement without pretending OCR already exists.
-- Keep the overlay fully transparent outside the calibration label.
-- Allow normal clicks to pass through empty overlay areas to HoloJan; only the small calibration label should receive pointer input for its hover explanation.
-- Follow the game window when it moves, resizes, maximizes or changes display scaling. Hide/pause safely when it is minimized or closed.
+- Enumerate external top-level windows and let the user choose HoloJan explicitly.
+- Capture only the selected HWND with Windows Graphics Capture. There is no desktop-capture fallback.
+- Show a locally generated, downscaled diagnostic preview with original frame dimensions.
+- Create a separate borderless, always-on-top overlay window and track the selected game window's screen bounds and DPI.
+- Show a draggable **manual calibration patch** that can be placed over an actual Japanese word. Its tooltip explicitly identifies it as a test patch, not OCR translation.
+- Use a native Windows layered window with a color-keyed background. Keyed empty pixels should reveal the game and pass mouse input through; the opaque patch should remain interactive. The implementation deliberately does not set whole-window `WS_EX_TRANSPARENT`.
+- Hide the overlay when the game is minimized, hidden, closed or no longer the foreground app. Stop capture and clear the overlay when the user presses Stop Capture.
+
+The diagnostic preview is rate-limited to approximately 3 updates per second when frames are available and reduced to a maximum 960-pixel long edge. This is an initial preview setting, not a performance benchmark or an OCR rate.
 
 ### Proof checklist — definition of done
 
-The milestone is complete only when these checks pass on the installed HoloJan PC client:
+The implementation is not considered proven until all checks pass on the installed HoloJan PC client:
 
-1. **Correct capture target:** the app selects HoloJan by window, and the diagnostic preview shows HoloJan rather than the full desktop or a different window.
-2. **Live capture:** the preview updates from the selected window and reports its captured dimensions.
-3. **Correct alignment:** the overlay and captured game client area have matching bounds. A manually placed test patch can cover a chosen visible Japanese word without drifting or scaling incorrectly.
-4. **Real transparency:** the original game is visible everywhere outside the test patch; the overlay does not place an opaque rectangle over the whole game.
-5. **Non-blocking input:** clicking normal game controls through empty overlay space still activates HoloJan. The calibration label alone may accept hover/focus for its test tooltip.
-6. **Window tracking:** moving, resizing, maximizing and restoring HoloJan keeps the overlay aligned. The overlay hides or pauses when HoloJan is minimized or closed.
-7. **DPI/scaling:** alignment remains correct at the tested Windows display scaling and game window size.
-8. **Safe lifecycle:** changing the selected target or stopping capture removes the overlay and releases capture resources.
+1. **Correct capture target:** the app selects HoloJan by window, and the preview shows HoloJan rather than the full desktop or another app.
+2. **Live capture:** the preview updates from the selected window and reports its source frame dimensions.
+3. **Correct alignment:** the overlay follows the selected game's bounds. The draggable test patch can cover a chosen Japanese word without offset or scale drift.
+4. **Real transparency:** the game remains visible everywhere outside the opaque patch.
+5. **Non-blocking input:** clicking game controls through empty overlay space still activates HoloJan; hovering and dragging the test patch works.
+6. **Window tracking:** moving, resizing, maximizing and restoring HoloJan keeps the overlay aligned. The overlay hides while the game is minimized or closed.
+7. **DPI/scaling:** alignment remains correct at the tested Windows display scale and game window size.
+8. **Safe lifecycle:** stopping capture or changing the target hides the overlay and releases the previous capture session.
 
 ### Evidence required to call it proven
 
-- A diagnostic screenshot showing the selected HoloJan window and its captured dimensions.
-- A screenshot or short recording with the calibration patch placed over a visible Japanese word.
-- A recorded click-through test showing that a game control under a transparent overlay area still works.
-- Diagnostic values for target-window bounds, overlay bounds and display scaling, so alignment problems can be reproduced.
+- A diagnostic screenshot showing the selected HoloJan window and captured dimensions.
+- A screenshot or short recording showing the calibration patch over a real Japanese word.
+- A recorded click-through test showing an underlying game control still works outside the patch, plus a hover/drag test on the patch.
+- Target bounds, overlay bounds, frame dimensions and DPI scale recorded for the test.
 
-The calibration patch is test-only. **This milestone does not include OCR, automatic text detection, or real translations from the game.** It proves the capture and overlay foundation that those later systems will use.
+The calibration patch is test-only. **OCR, automatic text detection, and real translations from live game frames are not implemented yet.** Do not start Phase 2 until this proof gate passes.
 
 Detailed implementation and acceptance notes: [Capture + Overlay Proof Milestone](docs/architecture/phase-1-capture-overlay-proof.md).
 
