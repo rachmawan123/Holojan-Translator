@@ -1,6 +1,6 @@
 import "./overlay.css";
 
-const root = document.querySelector<HTMLMainElement>("#overlay-root");
+const root = document.querySelector<HTMLElement>("#overlay-root");
 const patch = document.querySelector<HTMLDivElement>("#calibration-patch");
 if (!root || !patch) throw new Error("The overlay calibration patch could not be initialized.");
 
