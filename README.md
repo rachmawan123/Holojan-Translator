@@ -199,7 +199,7 @@ The provider adapter is not implemented yet. The first provider will be selected
 | A normal Japanese menu phrase | Natural English equivalent | Original Japanese phrase |
 | Uncertain OCR text | No overlay | Leave the original text untouched |
 
-The current TypeScript matcher supports NFKC normalization, glossary spellings and aliases, and longer-match priority (so 役満 resolves to **YAKUMAN**, not **YAKU**). It currently works on manually entered text; it is not connected to OCR or an offline general translation model.
+The current TypeScript matcher supports NFKC normalization, glossary spellings and aliases, and longer-match priority (so 役満 resolves to **YAKUMAN**, not **YAKU**). It currently works on manually entered text; it is not connected to OCR or a general translation provider/model.
 
 ### Translation modes and privacy
 
@@ -215,6 +215,21 @@ The current TypeScript matcher supports NFKC normalization, glossary spellings a
 Tauri uses Microsoft's WebView2 runtime to display the HTML interface. Windows 10 version 1803 and later, and Windows 11, normally include WebView2. The current small-installer configuration uses Tauri's default WebView2 bootstrapper behavior, which may need internet access if WebView2 is missing or damaged on a particular PC.
 
 A completely offline installer can bundle Microsoft's WebView2 offline installer, but this adds roughly 127 MB to the setup file. This is separate from translation: Hybrid mode will call an online provider only for OCR-recognized text after explicit opt-in; WebView2 installation behavior is a separate concern.
+
+## Run the built-in capture test window
+
+The diagnostic fixture is a synthetic window included for validating the Windows capture and overlay foundation before testing HoloJan itself. It uses sample Japanese labels and does not contain game assets or game data.
+
+1. Install a Windows build that includes the diagnostic fixture.
+2. In the controller, press **Open Diagnostic Test Window**.
+3. Refresh the window list and select **[TEST FIXTURE] HoloJan Capture Test Fixture**.
+4. Press **Select Game Window**, then **Start Capture**. The app should focus the fixture after capture starts.
+5. Confirm the live preview shows the fixture only. The transparent overlay and draggable calibration patch should appear while the fixture is foreground.
+6. Drag the patch over one of the large Japanese labels and hover it to show the test tooltip.
+7. Move the pointer away from the patch and click **クリックテスト** at the bottom of the fixture. Its click counter should increase; this checks that empty overlay space passes clicks through.
+8. Move and resize the fixture, switch to another app, minimize/restore it, and stop capture. Check that the overlay follows or hides as appropriate.
+
+The fixture is a reproducible Windows smoke test, not proof of compatibility with HoloJan's graphics mode. After it passes, repeat the checks with the real HoloJan PC client. Capture screenshots or a short recording only when reporting a problem; the app must not upload them automatically.
 
 ## Current milestone — capture, overlay and diagnostic fixture
 
