@@ -1,3 +1,5 @@
+import "./fixture.css";
+
 const clickButton = document.querySelector<HTMLButtonElement>("#click-through-button");
 const clickCount = document.querySelector<HTMLOutputElement>("#click-count");
 const fixtureStatus = document.querySelector<HTMLElement>("#fixture-status");
