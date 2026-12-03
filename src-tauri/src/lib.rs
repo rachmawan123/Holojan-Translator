@@ -280,13 +280,16 @@ mod windows_capture_backend {
                 Ok(id) => id,
                 Err(_) => continue,
             };
+            let hwnd = window.as_raw_hwnd() as usize;
+            if !unsafe { IsWindowVisible(HWND(hwnd as *mut c_void)).as_bool() } {
+                continue;
+            }
             // The built-in fixture is the only same-process window we intentionally expose.
             // The controller and transparent overlay must never become capture targets.
-            let is_test_fixture = title == TEST_FIXTURE_WINDOW_TITLE;
+            let is_test_fixture = process_id == own_process_id && title == TEST_FIXTURE_WINDOW_TITLE;
             if process_id == own_process_id && !is_test_fixture {
                 continue;
             }
-            let hwnd = window.as_raw_hwnd() as usize;
             results.push(CaptureWindowOption {
                 hwnd: format!("{hwnd:x}"),
                 title,
@@ -319,6 +322,8 @@ mod windows_capture_backend {
         let title = window.title().map_err(|error| error.to_string())?;
         let rect = window.rect().map_err(|error| error.to_string())?;
         let process_id = window.process_id().map_err(|error| error.to_string())?;
+        let is_test_fixture =
+            process_id == unsafe { GetCurrentProcessId() } && title == TEST_FIXTURE_WINDOW_TITLE;
         *state.target.lock().map_err(|_| "Capture target state is unavailable".to_string())? =
             Some(CaptureTarget { hwnd: raw_handle, title: title.clone() });
 
@@ -329,7 +334,7 @@ mod windows_capture_backend {
             width: rect.right - rect.left,
             height: rect.bottom - rect.top,
             process_id,
-            is_test_fixture: title == TEST_FIXTURE_WINDOW_TITLE,
+            is_test_fixture,
         })
     }
 
