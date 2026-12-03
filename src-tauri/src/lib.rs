@@ -365,10 +365,17 @@ mod windows_capture_backend {
             ColorFormat::Rgba8,
             CaptureFlags { app: app.clone(), active: state.active.clone() },
         );
-        let control = PreviewCapture::start_free_threaded(settings)
-            .map_err(|error| format!("Windows Graphics Capture could not start: {error}"))?;
-
+        // Mark the session active before the capture thread starts so its
+        // first frame is not discarded if Windows delivers it immediately.
         state.active.store(true, Ordering::SeqCst);
+        let control = match PreviewCapture::start_free_threaded(settings) {
+            Ok(control) => control,
+            Err(error) => {
+                state.active.store(false, Ordering::SeqCst);
+                return Err(format!("Windows Graphics Capture could not start: {error}"));
+            }
+        };
+
         *state.control.lock().map_err(|_| "Capture control state is unavailable".to_string())? =
             Some(control);
         emit_status(
