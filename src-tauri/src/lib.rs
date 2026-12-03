@@ -28,6 +28,7 @@ mod windows_capture_backend {
     use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State};
     use windows::Win32::{
         Foundation::HWND,
+        System::Threading::GetCurrentProcessId,
         UI::{
             HiDpi::GetDpiForWindow,
             WindowsAndMessaging::{
@@ -282,6 +283,8 @@ mod windows_capture_backend {
     pub fn list_capture_windows() -> Result<Vec<CaptureWindowOption>, String> {
         let windows = Window::enumerate().map_err(|error| error.to_string())?;
         let mut results = Vec::new();
+        // Never offer this controller or its own overlay as a capture target.
+        let own_process_id = unsafe { GetCurrentProcessId() };
         for window in windows {
             let title = match window.title() {
                 Ok(title) if !title.trim().is_empty() => title,
@@ -295,6 +298,9 @@ mod windows_capture_backend {
                 Ok(id) => id,
                 Err(_) => continue,
             };
+            if process_id == own_process_id {
+                continue;
+            }
             let hwnd = window.as_raw_hwnd() as usize;
             results.push(CaptureWindowOption {
                 hwnd: format!("{hwnd:x}"),
