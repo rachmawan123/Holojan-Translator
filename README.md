@@ -72,7 +72,7 @@ The player should be able to play normally while the translator works in the bac
 2. Start HoloJan Translator and select the HoloJan game window.
 3. Press **Start translation**. The controller window can then be minimized.
 4. The transparent overlay follows the selected game's window.
-5. Japanese text is detected only when needed, translated locally and drawn over the source text at its bounding box.
+5. Japanese text is detected only when needed, glossary terms are resolved locally, and ordinary text follows the selected Local-only or optional Hybrid mode before being drawn at its source bounding box.
 6. Hover a translated word to see the original Japanese and an explanation.
 7. Pause or hide the overlay at any time. If HoloJan is closed or minimized, the overlay hides or pauses safely.
 
@@ -88,11 +88,11 @@ The app is read-only. It must not click buttons, play the game, change game file
 | Native processing | Rust | Window discovery/capture, scheduling, frame comparison, coordinate mapping and overlay control |
 | Window capture | Windows Graphics Capture | Capture only the user-selected HoloJan window |
 | Text recognition | Local Japanese OCR (engine/model to be benchmarked) | Recognize text, confidence and source bounding boxes |
-| Translation | Mahjong glossary + offline Japanese-to-English engine | Preserve Riichi terms and translate ordinary UI/dialogue text |
+| Translation | Local Mahjong glossary + provider adapter | Preserve Riichi terms; optional online fallback translates ordinary UI/dialogue text |
 | Tile helper | Visual tile recognition (later milestone) | Optional rank/wind/dragon corner labels |
 | Distribution | GitHub Actions | Build Windows x64 installers and attach tagged releases |
 
-HTML/CSS/TypeScript remains suitable for the controller and overlay presentation. Rust owns native Windows capture, overlay-window positioning, scheduling and the CPU-sensitive pipeline. The OCR and general-translation engines are deliberately not locked to a library yet: we should benchmark local accuracy, latency, memory use and package size against real HoloJan screenshots before choosing them.
+HTML/CSS/TypeScript remains suitable for the controller and overlay presentation. Rust owns native Windows capture, overlay-window positioning, scheduling and the CPU-sensitive pipeline. OCR should be benchmarked locally against real HoloJan screenshots. General translation should use a provider-neutral adapter; DeepL API is the first candidate for optional Hybrid mode, while a local model remains a separate Local-only option.
 
 A normal browser page cannot freely inspect another Windows application. The native desktop layer must request capture permission and receive frames. The live overlay is a separate transparent window aligned to the selected game window; it is not just a visual preview inside the controller.
 
@@ -123,6 +123,7 @@ These are **starting values, not measured guarantees**. We should benchmark on a
 - The app does not inject input or interact with the game.
 - Some windows may not be capturable in every display mode. Compatibility must be tested with HoloJan's actual rendering mode.
 - Windows Graphics Capture may show the system's capture border while a window is being captured.
+- Online translation must be an explicit setting. The app must show which text would be sent and never upload full frames or screenshots.
 
 ## Current application — what exists today
 
@@ -213,7 +214,7 @@ The current TypeScript matcher supports NFKC normalization, glossary spellings a
 
 Tauri uses Microsoft's WebView2 runtime to display the HTML interface. Windows 10 version 1803 and later, and Windows 11, normally include WebView2. The current small-installer configuration uses Tauri's default WebView2 bootstrapper behavior, which may need internet access if WebView2 is missing or damaged on a particular PC.
 
-A completely offline installer can bundle Microsoft's WebView2 offline installer, but this adds roughly 127 MB to the setup file. This is separate from translation: the translator itself does not call an online service. We will decide whether the larger fully-offline installer is worthwhile after testing the first Windows build.
+A completely offline installer can bundle Microsoft's WebView2 offline installer, but this adds roughly 127 MB to the setup file. This is separate from translation: Hybrid mode will call an online provider only for OCR-recognized text after explicit opt-in; WebView2 installation behavior is a separate concern.
 
 ## Current milestone — capture, overlay and diagnostic fixture
 
