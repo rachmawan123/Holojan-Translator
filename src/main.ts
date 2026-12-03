@@ -161,7 +161,7 @@ async function refreshAvailableWindows(): Promise<void> {
     if (availableWindows.some((item) => item.hwnd === previous)) windowSelect.value = previous;
     captureTargetStatus.textContent = availableWindows.length
       ? availableWindows.length + " window(s) found · Choose HoloJan"
-      : "No external windows found · Open HoloJan and refresh";
+      : "No windows found · Open HoloJan or the diagnostic test window, then refresh";
   } catch (error) {
     captureTargetStatus.textContent = "Could not list windows: " + String(error);
   } finally { updateCaptureControls(); }
