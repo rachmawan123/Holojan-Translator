@@ -1,8 +1,13 @@
 import "./overlay.css";
 
-const root = document.querySelector<HTMLElement>("#overlay-root");
-const patch = document.querySelector<HTMLDivElement>("#calibration-patch");
-if (!root || !patch) throw new Error("The overlay calibration patch could not be initialized.");
+function requiredElement<T extends HTMLElement>(selector: string): T {
+  const node = document.querySelector<T>(selector);
+  if (!node) throw new Error("Missing required overlay element: " + selector);
+  return node;
+}
+
+const root = requiredElement<HTMLElement>("#overlay-root");
+const patch = requiredElement<HTMLDivElement>("#calibration-patch");
 
 let leftPercent = 50;
 let topPercent = 45;
@@ -26,6 +31,7 @@ patch.addEventListener("pointerdown", (event: PointerEvent) => {
   patch.setPointerCapture(event.pointerId);
   event.preventDefault();
 });
+
 patch.addEventListener("pointermove", (event: PointerEvent) => {
   if (!dragging) return;
   const bounds = root.getBoundingClientRect();
@@ -34,10 +40,12 @@ patch.addEventListener("pointermove", (event: PointerEvent) => {
   topPercent = Math.min(98, Math.max(2, topStart + ((event.clientY - pointerStartY) / bounds.height) * 100));
   applyPosition();
 });
+
 function stopDragging(event: PointerEvent): void {
   dragging = false;
   if (patch.hasPointerCapture(event.pointerId)) patch.releasePointerCapture(event.pointerId);
 }
+
 patch.addEventListener("pointerup", stopDragging);
 patch.addEventListener("pointercancel", stopDragging);
 patch.addEventListener("lostpointercapture", () => { dragging = false; });
