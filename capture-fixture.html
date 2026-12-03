@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111720" />
+    <meta name="description" content="Synthetic Japanese screen for validating selected-window capture and overlay alignment." />
+    <title>HoloJan Capture Test Fixture</title>
+  </head>
+  <body>
+    <main class="fixture-shell">
+      <header class="fixture-topbar">
+        <div>
+          <p class="fixture-eyebrow">HOLOJAN TRANSLATOR · LOCAL TEST TARGET</p>
+          <h1>Capture &amp; Overlay Test Fixture</h1>
+        </div>
+        <span class="fixture-badge">DIAGNOSTIC ONLY</span>
+      </header>
+
+      <section class="fixture-game">
+        <div class="fixture-gamebar">
+          <span>東風戦 · 南一局</span>
+          <span>25000 点</span>
+          <span>00:42</span>
+        </div>
+
+        <div class="fixture-table">
+          <div class="fixture-seat fixture-seat-top">
+            <span class="seat-name">Player 2</span>
+            <strong>ロンできますか？</strong>
+            <small>Can you call Ron?</small>
+          </div>
+          <div class="fixture-center">
+            <span class="round-label">東一局</span>
+            <strong>Capture target is active</strong>
+            <p>Move this window, resize it, and place the overlay test patch over one of the Japanese labels.</p>
+          </div>
+          <div class="fixture-seat fixture-seat-left">
+            <span class="seat-name">Player 3</span>
+            <strong>ツモ</strong>
+            <small>TSUMO</small>
+          </div>
+          <div class="fixture-seat fixture-seat-right">
+            <span class="seat-name">Player 4</span>
+            <strong>カン</strong>
+            <small>KAN</small>
+          </div>
+          <div class="fixture-seat fixture-seat-bottom">
+            <span class="seat-name">You</span>
+            <strong>立直 · ポン · チー</strong>
+            <small>RIICHI · PON · CHI</small>
+          </div>
+        </div>
+
+        <div class="fixture-actions">
+          <div>
+            <span class="fixture-eyebrow">CLICK-THROUGH CHECK</span>
+            <p>Click this button while the overlay is visible but the calibration patch is somewhere else.</p>
+          </div>
+          <button id="click-through-button" type="button">クリックテスト <span>Click test</span></button>
+          <output id="click-count" aria-live="polite">Clicks received: 0</output>
+        </div>
+      </section>
+
+      <footer class="fixture-footer">
+        <span>Sample Japanese text · synthetic content · no game data</span>
+        <span id="fixture-status" role="status" aria-live="polite">Ready for capture testing</span>
+      </footer>
+    </main>
+    <script type="module" src="/src/fixture.ts"></script>
+  </body>
+</html>
