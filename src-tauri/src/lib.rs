@@ -167,7 +167,7 @@ mod windows_capture_backend {
             }
 
             let mut scratch = Vec::new();
-            let mut frame_buffer = frame.buffer()?;
+            let frame_buffer = frame.buffer()?;
             let pixels = frame_buffer.as_nopadding_buffer(&mut scratch).to_vec();
             let rgba: RgbaImage =
                 ImageBuffer::<Rgba<u8>, Vec<u8>>::from_raw(width, height, pixels).ok_or_else(
@@ -436,7 +436,7 @@ mod windows_capture_backend {
                 };
 
                 let hwnd = HWND(target.hwnd as *mut c_void);
-                if !unsafe { IsWindow(hwnd).as_bool() } {
+                if !unsafe { IsWindow(Some(hwnd)).as_bool() } {
                     stop_capture_session(&state);
                     if let Ok(mut slot) = state.target.lock() { *slot = None; }
                     set_overlay_cursor_ignored(&app, true, &mut cursor_ignored);
