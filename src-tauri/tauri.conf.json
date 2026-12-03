@@ -20,22 +20,33 @@
         "minHeight": 640,
         "center": true,
         "resizable": true
+      },
+      {
+        "label": "overlay",
+        "title": "HoloJan Translation Overlay",
+        "url": "overlay.html",
+        "width": 1280,
+        "height": 720,
+        "visible": false,
+        "transparent": true,
+        "decorations": false,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "focusable": false,
+        "resizable": false,
+        "minimizable": false,
+        "maximizable": false
       }
     ],
-    "security": {
-      "csp": null
-    }
+    "security": { "csp": null }
   },
   "bundle": {
     "active": true,
-    "targets": [
-      "nsis"
-    ],
+    "targets": ["nsis"],
     "category": "Utility",
     "shortDescription": "Mahjong-native screen translation for HoloJan",
-    "longDescription": "A local Windows companion that translates visible HoloJan text using familiar Riichi Mahjong terminology.",
-    "icon": [
-      "icons/icon.ico"
-    ]
+    "longDescription": "A local Windows companion that captures a selected HoloJan window and displays Mahjong-aware overlays.",
+    "icon": ["icons/icon.ico"]
   }
 }

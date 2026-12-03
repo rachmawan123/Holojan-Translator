@@ -14,3 +14,14 @@ tauri-build = { version = "2" }
 
 [dependencies]
 tauri = { version = "2" }
+
+[target.'cfg(windows)'.dependencies]
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+serde = { version = "1", features = ["derive"] }
+windows = { version = "0.62.2", features = [
+  "Win32_Foundation",
+  "Win32_UI_HiDpi",
+  "Win32_UI_WindowsAndMessaging"
+] }
+windows-capture = "2.0.1"

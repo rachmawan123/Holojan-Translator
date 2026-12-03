@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>HoloJan Overlay</title>
+  </head>
+  <body>
+    <main id="overlay-root" aria-label="HoloJan translation overlay">
+      <div id="calibration-patch" role="button" tabindex="0" aria-label="Draggable overlay calibration test. Hover for details.">
+        <span class="patch-kicker">OVERLAY CALIBRATION</span>
+        <strong>ENGLISH LABEL</strong>
+        <span class="patch-grip" aria-hidden="true">⠿ DRAG</span>
+        <div class="patch-tooltip" role="tooltip">
+          <strong>Test overlay only</strong>
+          <span>This patch is not a real translation yet. Drag it over a Japanese word to check alignment; OCR comes later.</span>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="/src/overlay.ts"></script>
+  </body>
+</html>

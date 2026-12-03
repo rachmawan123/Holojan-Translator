@@ -132,9 +132,9 @@ These are **starting values, not measured guarantees**. We should benchmark on a
 | Starter Mahjong glossary and matching | Implemented |
 | Manual Lens-style text preview with hover explanation | Implemented; preview only |
 | Product target and overlay-first architecture | Documented |
-| Select HoloJan window | Not implemented |
-| Native selected-window capture | Not implemented |
-| Transparent overlay window that follows HoloJan | Not implemented |
+| Select external game window | Implemented in the Windows app; user selects HoloJan explicitly |
+| Native selected-window capture | Windows Graphics Capture implementation added; real-client validation pending |
+| Transparent overlay window that follows HoloJan | Separate overlay and window tracking added; click-through/alignment proof pending on the user's PC |
 | Japanese OCR with confidence and bounding boxes | Not implemented |
 | Offline Japanese-to-English fallback | Not implemented |
 | Live in-place translation over HoloJan | Not implemented |
@@ -146,12 +146,15 @@ These are **starting values, not measured guarantees**. We should benchmark on a
 - The Windows desktop shell opens as a Tauri application.
 - The local glossary can search and match the starter Riichi Mahjong terms.
 - The manual preview can demonstrate an in-place text patch and a hover/focus explanation.
+- The Windows controller can enumerate external windows, select one HWND and start/stop capture of that window only.
+- A downscaled, rate-limited live diagnostic preview receives captured frames locally and reports frame dimensions.
+- A separate transparent overlay follows the selected window while it is foreground; a small draggable calibration patch receives pointer input for its test tooltip.
 - GitHub Actions can build and upload a Windows installer artifact when CI succeeds.
 
 ### What the current build cannot do yet
 
-- It cannot select or capture the HoloJan window.
-- It cannot create a real transparent overlay over another application.
+- It does not yet perform OCR or draw real translations; the live overlay currently contains only a manual calibration patch.
+- Transparent-pixel click-through, pixel-perfect alignment and window-mode compatibility still require the real HoloJan PC proof procedure.
 - It cannot recognize on-screen Japanese text.
 - It cannot translate ordinary Japanese UI text with an offline model.
 - It cannot add automatic tile identity labels.
@@ -162,14 +165,14 @@ The current preview is a terminology and interaction prototype only. A successfu
 
 The intended flow is local and event-driven:
 
-1. **Select and follow HoloJan (not implemented).** The user selects one game window. The native layer tracks its bounds, visibility, DPI and size.
-2. **Capture and detect changes (not implemented).** Capture only that window. Compare a small downscaled frame or known region against the previous sample to find meaningful visual changes.
+1. **Select and follow HoloJan (capture foundation implemented).** The user selects one external game window. The native layer tracks its bounds, visibility, DPI and size, and hides the overlay when another app is in front.
+2. **Capture and inspect changes (selected-window preview implemented).** Windows Graphics Capture receives only the selected window handle. The diagnostic preview is scaled down and rate-limited; later work will add change detection before OCR.
 3. **Find text regions (not implemented).** Crop only changed candidate text regions and prepare them for OCR. Do not repeatedly process static areas.
 4. **Recognize Japanese (not implemented).** A local OCR engine returns the exact Japanese text, confidence and bounding box in source-window coordinates.
 5. **Apply Mahjong-aware translation (glossary matcher implemented for manual text only).** Check the local Mahjong glossary first so terms such as カン remain **KAN**, not a literal translation.
 6. **Translate ordinary Japanese (not implemented).** If there is no domain-glossary match, use a packaged offline Japanese-to-English model. Keep identifiable names and game-specific proper nouns unchanged.
 7. **Stabilize the result (not implemented).** Reuse cached results for unchanged text. Require stronger evidence for uncertain text, and avoid repainting labels when the text and box have not materially changed.
-8. **Draw at the source location (preview interaction implemented; live overlay not implemented).** Paint a readable patch and English label over the original Japanese bounding box. A hover/focus tooltip reveals the source text and explanation.
+8. **Draw at the source location (manual calibration overlay implemented; OCR placement not implemented).** The transparent overlay tracks the game window and provides a draggable test patch. Future OCR bounding boxes will position real translated labels at source coordinates.
 9. **Remove stale overlays (not implemented).** Clear labels when the text disappears, the game moves/resizes/minimizes, or the capture target changes.
 
 ### Translation priority

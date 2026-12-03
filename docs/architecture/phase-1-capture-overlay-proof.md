@@ -14,14 +14,14 @@ The current repository already has a Tauri desktop shell and a manual glossary p
 
 ### Must be implemented
 
-1. A Windows target-window picker that selects the HoloJan game window.
-2. Native capture of the selected window only, using Windows Graphics Capture or the best compatible Windows API after testing.
-3. A diagnostic capture preview that shows the selected target and frame dimensions.
-4. A separate transparent, always-on-top overlay aligned with the HoloJan client area.
-5. A manual calibration label/patch that can be placed over a visible Japanese word to test overlay coordinates and rendering.
-6. Click-through behavior across transparent overlay space. Only the small interactive calibration label may receive pointer input so its test tooltip can be inspected.
-7. Correct tracking for window movement, resizing, maximize/restore, DPI scaling, minimize and close.
-8. A safe stop/target-change path that hides the overlay and releases capture resources.
+1. A Windows target-window picker that enumerates external top-level windows and lets the user select HoloJan explicitly.
+2. Native Windows Graphics Capture of the selected HWND only. Do not fall back to desktop capture.
+3. A live diagnostic preview showing captured frames from the selected target and their source dimensions. The preview must be downscaled and rate-limited.
+4. A separate transparent, borderless, always-on-top overlay aligned to the selected window's screen bounds.
+5. A draggable manual calibration patch that can be placed over a visible Japanese word. Hovering it must reveal a test tooltip that clearly says OCR/translation is not connected.
+6. Per-pixel click-through: fully transparent overlay pixels must pass mouse input to HoloJan; only the opaque calibration patch receives pointer input. Do not apply whole-window click-through because that would disable patch hover.
+7. Tracking for movement, resize, maximize/restore and DPI changes. The overlay must hide when the game is minimized, hidden, closed or no longer the foreground app, and return when HoloJan is foreground again.
+8. A safe stop/target-change path that hides the overlay and stops/releases the capture session.
 
 ### Explicitly out of scope
 
@@ -72,8 +72,9 @@ Use a separate native transparent, borderless, always-on-top overlay aligned to 
 - Recompute bounds when the game moves, resizes, maximizes or the display scaling changes.
 - Hide or pause when the target is minimized, hidden or closed.
 - Render no opaque background outside the calibration patch.
-- Pass pointer input through transparent areas to HoloJan.
-- Allow pointer hover/focus only on the calibration patch while the rest remains click-through.
+- Keep the page and overlay root genuinely transparent with no whole-window ignore-mouse style.
+- Rely on Windows layered-window alpha hit-testing so zero-alpha pixels pass input through; only the visible patch is opaque and interactive.
+- Allow pointer hover and dragging on the small patch while all empty space remains click-through.
 
 Do not assume that a transparent-looking webview automatically provides correct click-through behavior. Verify it with actual clicks on HoloJan controls underneath the overlay.
 
@@ -107,11 +108,13 @@ Use a current HoloJan PC match or another stable HoloJan screen containing visib
 | 9 | Close HoloJan or stop capture | Overlay disappears and capture resources are released |
 | 10 | Repeat at the user's active Windows display scaling | Alignment and click-through behavior remain correct |
 
-Test windowed and borderless modes first. Do not claim exclusive-fullscreen support until it is explicitly tested.
+The controller must not leave the overlay above another foreground application. Test windowed and borderless modes first. Do not claim exclusive-fullscreen support until it is explicitly tested.
+
+The first build requests a 333 ms minimum capture update interval and separately throttles preview emission. This is a diagnostic preview cap of about 3 updates per second when source frames are available, not a guaranteed frame rate or a measured OCR-processing rate.
 
 ## 6. Evidence required
 
-The milestone is not considered proven from a successful compile alone. Record:
+The capture and overlay implementation is now present in application code, but this milestone is not considered proven from a successful compile alone. The actual HoloJan PC client and Windows display setup must pass the proof checks. Record:
 
 - A diagnostic screenshot showing the selected HoloJan target and captured dimensions.
 - A screenshot or short recording showing the calibration patch over a visible Japanese word.

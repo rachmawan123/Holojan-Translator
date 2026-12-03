@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#10131b" />
-    <meta name="description" content="HoloJan screen translation using Riichi Mahjong terminology." />
+    <meta name="description" content="Local HoloJan window capture and Mahjong-aware overlay translation." />
     <title>HoloJan Translator</title>
   </head>
   <body>
@@ -30,18 +30,45 @@
             <h1>Read the game.<br /><span>Speak mahjong.</span></h1>
             <p class="intro-copy">Japanese text translated in place over the game. Mahjong terms stay familiar; other game text becomes clear English.</p>
           </div>
-          <div class="capture-card">
+          <section class="capture-card" aria-labelledby="capture-panel-title">
             <div class="capture-card-top">
               <span class="capture-icon">▣</span>
-              <span class="status-pill planned">LIVE OVERLAY PLANNED</span>
+              <span class="status-pill planned" id="capture-state-pill">CAPTURE STOPPED</span>
             </div>
-            <strong>In-place game translation</strong>
-            <p>A transparent overlay will follow the selected HoloJan window and replace Japanese text at its original position. This manual preview does not capture your screen yet.</p>
-            <div class="capture-meta">
-              <span>Adaptive sampling</span>
-              <span>Local processing</span>
+            <strong id="capture-panel-title">Capture HoloJan</strong>
+            <p>Select the game window, start a local capture, then move the small test patch over a Japanese word. The patch proves overlay placement; it is not an OCR translation.</p>
+            <div class="capture-window-picker">
+              <label class="field-label" for="target-window-select">Available game windows</label>
+              <div class="capture-window-row">
+                <select id="target-window-select" aria-label="Available windows">
+                  <option value="">Refresh to find open windows…</option>
+                </select>
+                <button id="refresh-window-button" class="secondary-button" type="button" title="Refresh available windows" aria-label="Refresh available windows">↻</button>
+              </div>
             </div>
-          </div>
+            <div class="capture-actions">
+              <button id="select-window-button" class="secondary-button" type="button" disabled>Select Game Window</button>
+              <button id="start-capture-button" class="primary-button capture-start-button" type="button" disabled>Start Capture <span>→</span></button>
+              <button id="stop-capture-button" class="secondary-button stop-capture-button" type="button" disabled>Stop Capture</button>
+            </div>
+            <div class="capture-target-row" role="status" aria-live="polite">
+              <span class="capture-target-dot"></span>
+              <span id="capture-target-status">No game selected · Capture stopped</span>
+            </div>
+            <div class="capture-preview" aria-label="Live diagnostic capture preview">
+              <div class="capture-preview-placeholder" id="capture-preview-placeholder">
+                <span>▣</span>
+                <strong>Live capture preview</strong>
+                <small>Choose HoloJan and press Start Capture</small>
+              </div>
+              <img id="capture-preview-image" alt="Live preview of the selected game window" hidden />
+            </div>
+            <div class="capture-preview-meta">
+              <span id="capture-frame-size">Frame: —</span>
+              <span id="capture-target-geometry">Window: —</span>
+            </div>
+            <small class="capture-note">When HoloJan is in front, the transparent overlay follows it. Drag the test patch to a visible Japanese word; empty overlay areas should pass clicks through to the game.</small>
+          </section>
         </section>
         <section class="content-grid">
           <div class="main-column">
