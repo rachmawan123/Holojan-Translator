@@ -8,7 +8,7 @@ export default defineConfig({
     minify: "esbuild",
     sourcemap: false,
     rollupOptions: {
-      input: ["index.html", "overlay.html"]
+      input: ["index.html", "overlay.html", "capture-fixture.html"]
     }
   }
 });

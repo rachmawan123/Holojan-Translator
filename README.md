@@ -2,9 +2,9 @@
 
 A Windows companion for **HoloJan (ホロじゃん)** that watches the selected game window and draws English translations **directly over the original Japanese words**, in their original screen positions, using a transparent Lens-style overlay.
 
-The game remains visible and playable underneath. Mahjong vocabulary keeps its established Riichi Mahjong wording; other Japanese game text receives ordinary English translation. The intended processing path is local/offline, lightweight and stable rather than a full-rate screen recorder or a separate translation feed.
+The game remains visible and playable underneath. Mahjong vocabulary keeps its established Riichi Mahjong wording; other Japanese game text can use an optional online fallback. Capture and OCR remain local, and the app sends recognized text only when the player explicitly enables online translation.
 
-> **Project status:** Early prototype. The repository currently has a Tauri desktop shell, a starter Mahjong glossary, a manual in-place translation preview, and a working Windows CI installer workflow. Real game capture, Japanese OCR, offline general translation and the transparent live overlay are **not implemented yet**.
+> **Project status:** Early prototype. The repository has a Tauri desktop shell, a starter Mahjong glossary, a manual translation preview, Windows selected-window capture, a separate transparent overlay, and a diagnostic capture fixture in code. The fixture and real HoloJan runtime behavior still need Windows validation. Japanese OCR and automatic in-place translation are not implemented yet.
 
 ## Product target — source of truth
 
@@ -25,7 +25,7 @@ The overlay must not obscure unrelated parts of the game. Empty overlay areas sh
 ### Translation rules
 
 - **Mahjong terms first:** use the local domain glossary for established terms. For example, カン becomes **KAN**, ロン becomes **RON**, and 立直 becomes **RIICHI**. Do not replace accepted table terms with literal phrases such as "Quad Call".
-- **General Japanese text second:** when a string is not a Mahjong glossary match, use an offline Japanese-to-English translation engine. The glossary must not be mistaken for a complete translator.
+- **General Japanese text second:** when a string is not a protected Mahjong term, use the optional translation fallback. Hybrid mode may send only the recognized text string to a configured online provider; Local-only mode will use a packaged local model when implemented. The glossary must not be mistaken for a complete translator.
 - **Names and game-specific words:** preserve identifiable player names, Hololive talent names and other proper nouns rather than translating them as ordinary prose.
 - **Confidence matters:** do not cover the source when OCR or translation confidence is too low. Keep unknown text unchanged instead of inventing an answer.
 - **Source remains available:** retain the exact Japanese string, OCR confidence, translation source and screen bounding box so the explanation and diagnostics can refer to the original.
@@ -34,7 +34,7 @@ The overlay must not obscure unrelated parts of the game. Empty overlay areas sh
 
 - Translate **on top of the word at its original position**; do not make a separate reading list the primary experience.
 - Keep the game playable: no clicks, key presses, gameplay automation, game-memory inspection, file modification or injection.
-- Keep processing local/offline after installation; do not send screenshots or text to cloud translation services.
+- Keep capture and OCR local. Never send screenshots or captured frames to a translation provider. Online text translation is opt-in and sends only the recognized text that needs general translation; Local-only mode sends nothing.
 - Avoid flicker, jumping labels, stale results and unbounded processing queues.
 - Keep the original game artwork visible except for the small background patch needed behind a translated word.
 - Beginner tile labels are an optional extra: compact corner markers for tile identity, separate from text translation.
@@ -72,7 +72,7 @@ The player should be able to play normally while the translator works in the bac
 2. Start HoloJan Translator and select the HoloJan game window.
 3. Press **Start translation**. The controller window can then be minimized.
 4. The transparent overlay follows the selected game's window.
-5. Japanese text is detected only when needed, translated locally and drawn over the source text at its bounding box.
+5. Japanese text is detected only when needed, glossary terms are resolved locally, and ordinary text follows the selected Local-only or optional Hybrid mode before being drawn at its source bounding box.
 6. Hover a translated word to see the original Japanese and an explanation.
 7. Pause or hide the overlay at any time. If HoloJan is closed or minimized, the overlay hides or pauses safely.
 
@@ -88,11 +88,11 @@ The app is read-only. It must not click buttons, play the game, change game file
 | Native processing | Rust | Window discovery/capture, scheduling, frame comparison, coordinate mapping and overlay control |
 | Window capture | Windows Graphics Capture | Capture only the user-selected HoloJan window |
 | Text recognition | Local Japanese OCR (engine/model to be benchmarked) | Recognize text, confidence and source bounding boxes |
-| Translation | Mahjong glossary + offline Japanese-to-English engine | Preserve Riichi terms and translate ordinary UI/dialogue text |
+| Translation | Local Mahjong glossary + provider adapter | Preserve Riichi terms; optional online fallback translates ordinary UI/dialogue text |
 | Tile helper | Visual tile recognition (later milestone) | Optional rank/wind/dragon corner labels |
 | Distribution | GitHub Actions | Build Windows x64 installers and attach tagged releases |
 
-HTML/CSS/TypeScript remains suitable for the controller and overlay presentation. Rust owns native Windows capture, overlay-window positioning, scheduling and the CPU-sensitive pipeline. The OCR and general-translation engines are deliberately not locked to a library yet: we should benchmark local accuracy, latency, memory use and package size against real HoloJan screenshots before choosing them.
+HTML/CSS/TypeScript remains suitable for the controller and overlay presentation. Rust owns native Windows capture, overlay-window positioning, scheduling and the CPU-sensitive pipeline. OCR should be benchmarked locally against real HoloJan screenshots. General translation should use a provider-neutral adapter; DeepL API is the first candidate for optional Hybrid mode, while a local model remains a separate Local-only option.
 
 A normal browser page cannot freely inspect another Windows application. The native desktop layer must request capture permission and receive frames. The live overlay is a separate transparent window aligned to the selected game window; it is not just a visual preview inside the controller.
 
@@ -123,6 +123,7 @@ These are **starting values, not measured guarantees**. We should benchmark on a
 - The app does not inject input or interact with the game.
 - Some windows may not be capturable in every display mode. Compatibility must be tested with HoloJan's actual rendering mode.
 - Windows Graphics Capture may show the system's capture border while a window is being captured.
+- Online translation must be an explicit setting. The app must show which text would be sent and never upload full frames or screenshots.
 
 ## Current application — what exists today
 
@@ -133,10 +134,11 @@ These are **starting values, not measured guarantees**. We should benchmark on a
 | Manual Lens-style text preview with hover explanation | Implemented; preview only |
 | Product target and overlay-first architecture | Documented |
 | Select external game window | Implemented in the Windows app; user selects HoloJan explicitly |
-| Native selected-window capture | Windows Graphics Capture implementation added; real-client validation pending |
-| Transparent overlay window that follows HoloJan | Separate overlay and window tracking added; click-through/alignment proof pending on the user's PC |
+| Native selected-window capture | Implemented in code; built-in fixture and real-client validation pending |
+| Transparent overlay window that follows target | Implemented in code; fixture and real-client alignment/click-through proof pending |
+| Built-in synthetic capture fixture | Added on the diagnostic branch; CI and runtime validation pending |
 | Japanese OCR with confidence and bounding boxes | Not implemented |
-| Offline Japanese-to-English fallback | Not implemented |
+| Optional online Japanese-to-English fallback | Planned; provider adapter and secure key storage not implemented |
 | Live in-place translation over HoloJan | Not implemented |
 | Flicker/latency/resource tuning on a real match | Not implemented |
 | Optional tile identity corner labels | Specified; visual recognition not implemented |
@@ -149,28 +151,29 @@ These are **starting values, not measured guarantees**. We should benchmark on a
 - The Windows controller can enumerate external windows, select one HWND and start/stop capture of that window only.
 - A downscaled, rate-limited live diagnostic preview receives captured frames locally and reports frame dimensions.
 - A separate transparent overlay follows the selected window while it is foreground; a small draggable calibration patch receives pointer input for its test tooltip.
+- A built-in synthetic window with Japanese sample text and a click counter is being added so capture, overlay tracking and click-through can be tested without HoloJan.
 - GitHub Actions can build and upload a Windows installer artifact when CI succeeds.
 
 ### What the current build cannot do yet
 
 - It does not yet perform OCR or draw real translations; the live overlay currently contains only a manual calibration patch.
-- Transparent-pixel click-through, pixel-perfect alignment and window-mode compatibility still require the real HoloJan PC proof procedure.
+- Transparent-pixel click-through, pixel-perfect alignment and HoloJan window-mode compatibility are not proven until the diagnostic fixture passes and the actual HoloJan PC client is tested.
 - It cannot recognize on-screen Japanese text.
-- It cannot translate ordinary Japanese UI text with an offline model.
+- It cannot yet translate ordinary Japanese UI text automatically. The optional online provider adapter is planned but not implemented.
 - It cannot add automatic tile identity labels.
 
 The current preview is a terminology and interaction prototype only. A successful installer build proves packaging, not live translation.
 
 ## How the live translation pipeline should work
 
-The intended flow is local and event-driven:
+The intended flow is local-first and event-driven; online translation is an optional text-only fallback:
 
 1. **Select and follow HoloJan (capture foundation implemented).** The user selects one external game window. The native layer tracks its bounds, visibility, DPI and size, and hides the overlay when another app is in front.
 2. **Capture and inspect changes (selected-window preview implemented).** Windows Graphics Capture receives only the selected window handle. The diagnostic preview is scaled down and rate-limited; later work will add change detection before OCR.
 3. **Find text regions (not implemented).** Crop only changed candidate text regions and prepare them for OCR. Do not repeatedly process static areas.
 4. **Recognize Japanese (not implemented).** A local OCR engine returns the exact Japanese text, confidence and bounding box in source-window coordinates.
 5. **Apply Mahjong-aware translation (glossary matcher implemented for manual text only).** Check the local Mahjong glossary first so terms such as カン remain **KAN**, not a literal translation.
-6. **Translate ordinary Japanese (not implemented).** If there is no domain-glossary match, use a packaged offline Japanese-to-English model. Keep identifiable names and game-specific proper nouns unchanged.
+6. **Translate ordinary Japanese (not implemented).** In Hybrid mode, send only stable, recognized Japanese text to the configured online provider. In Local-only mode, use the packaged local fallback once available. Keep identifiable names and game-specific proper nouns unchanged.
 7. **Stabilize the result (not implemented).** Reuse cached results for unchanged text. Require stronger evidence for uncertain text, and avoid repainting labels when the text and box have not materially changed.
 8. **Draw at the source location (manual calibration overlay implemented; OCR placement not implemented).** The transparent overlay tracks the game window and provides a draggable test patch. Future OCR bounding boxes will position real translated labels at source coordinates.
 9. **Remove stale overlays (not implemented).** Clear labels when the text disappears, the game moves/resizes/minimizes, or the capture target changes.
@@ -180,11 +183,11 @@ The intended flow is local and event-driven:
 | Detected text | Translation path | Example output |
 |---|---|---|
 | Established Mahjong term | Glossary takes priority | カン → **KAN** |
-| Ordinary game UI text | Offline Japanese-to-English fallback | English wording that fits the UI |
+| Ordinary game UI text | Optional online fallback in Hybrid mode, local model in Local-only mode | English wording that fits the UI |
 | Player/talent name | Preserve recognized proper noun | Keep the name unchanged |
 | Low-confidence or unknown text | Do not replace | Original Japanese remains visible |
 
-The fallback translation engine has not been selected. The choice must be based on accuracy for HoloJan's Japanese, CPU/RAM use, response time and installer size. No cloud translation API is part of the target.
+The provider adapter is not implemented yet. The first provider will be selected based on Japanese-to-English quality, request latency, privacy terms, cost/limits and custom terminology support. The local glossary remains authoritative: a provider result must never replace a protected Mahjong display term.
 
 ### Example
 
@@ -196,32 +199,48 @@ The fallback translation engine has not been selected. The choice must be based 
 | A normal Japanese menu phrase | Natural English equivalent | Original Japanese phrase |
 | Uncertain OCR text | No overlay | Leave the original text untouched |
 
-The current TypeScript matcher supports NFKC normalization, glossary spellings and aliases, and longer-match priority (so 役満 resolves to **YAKUMAN**, not **YAKU**). It currently works on manually entered text; it is not connected to OCR or an offline general translation model.
+The current TypeScript matcher supports NFKC normalization, glossary spellings and aliases, and longer-match priority (so 役満 resolves to **YAKUMAN**, not **YAKU**). It currently works on manually entered text; it is not connected to OCR or a general translation provider/model.
 
-### Offline behavior
+### Translation modes and privacy
 
-- The glossary and matching logic are local.
-- The OCR engine and Japanese model must be packaged locally.
-- The Japanese-to-English fallback model must also be packaged locally.
-- Captured game frames and recognized text remain on the PC by default.
-- No game image or text is sent to Google Translate, a cloud AI service or a hosted translation API.
-- Offline support is not complete until capture, OCR and both translation paths have passed a network-disconnected test.
+- **Local-only:** the glossary and OCR run locally; once a local general-translation model is packaged, all general text translation also stays on the PC. No recognized text or image leaves the device.
+- **Hybrid (optional):** capture and OCR still run locally. Only a stable Japanese text string that is not handled by the local Mahjong glossary may be sent to the selected online provider. Screenshots and captured frames are never uploaded.
+- Hybrid mode must be explicitly enabled by the player. If the network or provider fails, the original Japanese remains visible; the game and capture loop must not wait for the response.
+- Provider credentials must be entered by the user and stored in the Windows credential store. Never embed a shared provider key in the installer or commit a key to the repository.
+- Cache repeated strings, debounce changes, bound concurrency, and discard stale responses so network latency cannot create a growing queue or overwrite newer text.
+- The translation provider adapter and secure credential storage are planned, not implemented. Privacy and offline claims must be verified with network-disconnected tests before release.
 
 ### Installation note: WebView2
 
 Tauri uses Microsoft's WebView2 runtime to display the HTML interface. Windows 10 version 1803 and later, and Windows 11, normally include WebView2. The current small-installer configuration uses Tauri's default WebView2 bootstrapper behavior, which may need internet access if WebView2 is missing or damaged on a particular PC.
 
-A completely offline installer can bundle Microsoft's WebView2 offline installer, but this adds roughly 127 MB to the setup file. This is separate from translation: the translator itself does not call an online service. We will decide whether the larger fully-offline installer is worthwhile after testing the first Windows build.
+A completely offline installer can bundle Microsoft's WebView2 offline installer, but this adds roughly 127 MB to the setup file. This is separate from translation: Hybrid mode will call an online provider only for OCR-recognized text after explicit opt-in; WebView2 installation behavior is a separate concern.
 
-## Current milestone — capture and overlay proof
+## Run the built-in capture test window
 
-**Status: ACTIVE — implementation in code; real HoloJan proof still required**
+The diagnostic fixture is a synthetic window included for validating the Windows capture and overlay foundation before testing HoloJan itself. It uses sample Japanese labels and does not contain game assets or game data.
 
-The first capture-and-overlay implementation is now in the Windows app. This milestone remains active until the complete proof checklist passes on the actual HoloJan PC client and the user's Windows display setup.
+1. Install a Windows build that includes the diagnostic fixture.
+2. In the controller, press **Open Diagnostic Test Window**.
+3. Refresh the window list and select **[TEST FIXTURE] HoloJan Capture Test Fixture**.
+4. Press **Select Game Window**, then **Start Capture**. The app should focus the fixture after capture starts.
+5. Confirm the live preview shows the fixture only. The transparent overlay and draggable calibration patch should appear while the fixture is foreground.
+6. Drag the patch over one of the large Japanese labels and hover it to show the test tooltip.
+7. Move the pointer away from the patch and click **クリックテスト** at the bottom of the fixture. Its click counter should increase; this checks that empty overlay space passes clicks through.
+8. Move and resize the fixture, switch to another app, minimize/restore it, and stop capture. Check that the overlay follows or hides as appropriate.
 
-### Implemented in the current build
+The fixture is a reproducible Windows smoke test, not proof of compatibility with HoloJan's graphics mode. After it passes, repeat the checks with the real HoloJan PC client. Capture screenshots or a short recording only when reporting a problem; the app must not upload them automatically.
+
+## Current milestone — capture, overlay and diagnostic fixture
+
+**Status: ACTIVE — implementation in code; fixture CI/runtime proof and real HoloJan proof still required**
+
+The Windows app now contains selected-window capture, a separate overlay, and a synthetic test target. The fixture is designed to validate the Windows capture/overlay path without requiring HoloJan. This milestone is not complete until the fixture passes on Windows and the actual HoloJan client is separately checked.
+
+### Implemented in code (runtime proof pending)
 
 - Enumerate external top-level windows and let the user choose HoloJan explicitly.
+- Show a built-in diagnostic target titled **HoloJan Capture Test Fixture** with synthetic Japanese UI text and a click-through counter; it is intentionally marked as a test target, not HoloJan.
 - Capture only the selected HWND with Windows Graphics Capture. There is no desktop-capture fallback.
 - Show a locally generated, downscaled diagnostic preview with original frame dimensions.
 - Create a separate borderless, always-on-top overlay window and track the selected game window's screen bounds and DPI.
@@ -233,25 +252,28 @@ The diagnostic preview is rate-limited to approximately 3 updates per second whe
 
 ### Proof checklist — definition of done
 
-The implementation is not considered proven until all checks pass on the installed HoloJan PC client:
+Use the built-in fixture first to test capture, preview, target foreground tracking, overlay display, patch hover/drag, click-through, move/resize and minimize/restore. Then repeat the relevant checks on the installed HoloJan PC client. Passing the fixture validates the app's basic Windows path, but does not prove HoloJan-specific rendering compatibility.
 
-1. **Correct capture target:** the app selects HoloJan by window, and the preview shows HoloJan rather than the full desktop or another app.
-2. **Live capture:** the preview updates from the selected window and reports its source frame dimensions.
-3. **Correct alignment:** the overlay follows the selected game's bounds. The draggable test patch can cover a chosen Japanese word without offset or scale drift.
-4. **Real transparency:** the game remains visible everywhere outside the opaque patch.
-5. **Non-blocking input:** clicking game controls through empty overlay space still activates HoloJan; hovering and dragging the test patch works.
-6. **Window tracking:** moving, resizing, maximizing and restoring HoloJan keeps the overlay aligned. The overlay hides while the game is minimized or closed.
-7. **DPI/scaling:** alignment remains correct at the tested Windows display scale and game window size.
-8. **Safe lifecycle:** stopping capture or changing the target hides the overlay and releases the previous capture session.
+1. **Correct capture target:** the fixture is listed as `[TEST FIXTURE]`; the preview contains that window only, not the desktop.
+2. **Live capture:** the preview updates and reports captured dimensions.
+3. **Overlay alignment:** the overlay follows the fixture when it is moved and resized; the patch remains in the correct position.
+4. **Transparency:** the fixture remains visible everywhere outside the calibration patch.
+5. **Click-through:** clicking the fixture's bottom click-test button while the pointer is outside the patch increments its counter.
+6. **Patch interaction:** hovering and dragging the patch works and shows its test tooltip.
+7. **Foreground/lifecycle:** the overlay hides when another app is foreground or the fixture is minimized, and returns when the fixture is foreground again.
+8. **Safe stop:** stopping capture or closing the fixture hides the overlay and releases capture resources.
+9. **HoloJan compatibility:** repeat the test on HoloJan in windowed/borderless mode; confirm target capture, Japanese-text alignment, click-through and behavior at the active Windows DPI scale.
 
 ### Evidence required to call it proven
 
-- A diagnostic screenshot showing the selected HoloJan window and captured dimensions.
-- A screenshot or short recording showing the calibration patch over a real Japanese word.
-- A recorded click-through test showing an underlying game control still works outside the patch, plus a hover/drag test on the patch.
+- A diagnostic screenshot showing `[TEST FIXTURE]` selected and its live captured dimensions.
+- A screenshot showing the fixture's test patch overlay and its position over a Japanese sample label.
+- A short recording or clear before/after counter evidence showing the underlying click-through button received the click.
+- A screenshot or short recording showing the calibration patch over a real HoloJan Japanese word.
+- A recorded click-through test showing an underlying HoloJan control still works outside the patch, plus a hover/drag test on the patch.
 - Target bounds, overlay bounds, frame dimensions and DPI scale recorded for the test.
 
-The calibration patch is test-only. **OCR, automatic text detection, and real translations from live game frames are not implemented yet.** Do not start Phase 2 until this proof gate passes.
+The calibration patch is test-only. **OCR, automatic text detection, and real translations from live game frames are not implemented yet.** Do not skip this gate: use the fixture to catch basic capture/overlay bugs before adding OCR.
 
 Detailed implementation and acceptance notes: [Capture + Overlay Proof Milestone](docs/architecture/phase-1-capture-overlay-proof.md).
 
@@ -260,17 +282,39 @@ Detailed implementation and acceptance notes: [Capture + Overlay Proof Milestone
 These phases are deliberately limited to work that has not been completed. When a phase is verified working, remove it from this future roadmap and update the Current application section instead.
 
 ### Phase 2 — Japanese OCR and text regions
-- Recognize Japanese text from changed portions of captured frames.
-- Return the source text, OCR confidence and accurate bounding boxes in game-window coordinates.
-- Keep static text cached and avoid repeating OCR on unchanged regions.
-- Leave low-confidence text untouched.
+- Benchmark at least two local Japanese OCR candidates against HoloJan screenshots and the synthetic fixture before locking the model.
+- Recognize text from changed portions of captured frames and return source text, confidence and bounding boxes in game-window coordinates.
+- Keep static text cached, bound the OCR work queue and avoid repeated recognition on unchanged regions.
+- Leave low-confidence text untouched; build an OCR regression set from user-approved sample screenshots.
 
-### Phase 3 — hybrid offline translation
-- Give established Mahjong glossary terms priority.
-- Add a packaged offline Japanese-to-English model for ordinary game text, menus and dialogue.
-- Preserve recognizable player/talent names and game-specific proper nouns.
-- Benchmark translation quality, latency, CPU/RAM use and installer size.
-- Verify operation with the network disconnected.
+### Phase 3 — terminology-safe translation service
+- Keep the local Mahjong glossary authoritative and expand it with HoloJan-specific phrases.
+- Add a provider-neutral translation interface and an optional online provider (DeepL API is the initial candidate, subject to current plan, cost and quality checks).
+- Keep Local-only mode available; add a packaged local general-translation model only if it is practical for accuracy, latency and installer size.
+- Store user-supplied provider credentials in Windows Credential Manager; never ship a shared key.
+- Protect exact Mahjong terms and proper nouns before/after general translation; cache, debounce and discard stale online responses.
+- Verify that online failures never block capture or hide the original Japanese text.
+
+### Phase 4 — live in-place translation
+- Connect OCR results, translation decisions and overlay labels using explicit target-window coordinates.
+- Replace only high-confidence source text at its actual bounding box.
+- Keep the original Japanese, OCR confidence and translation source available on hover/focus.
+- Prevent flicker, stale labels, overlap and layout drift; retain click-through outside interactive labels.
+
+### Phase 5 — performance and HoloJan-specific polish
+- Tune sampling, caching and change detection against real matches.
+- Measure CPU, GPU, memory, and end-to-end text-to-overlay latency (including online round trips separately).
+- Test disconnect/reconnect, slow responses, provider errors, rate limits and repeated text.
+- Add game-specific vocabulary and context handling.
+
+### Phase 6 — optional tile recognition
+- Add visual tile recognition and top-right beginner labels: 1–9 for Characters, Bamboo and Circles; E/S/W/N for Winds; WH/GR/RD for Dragons.
+- Keep the tile artwork unchanged and show a marker only when recognition confidence is high.
+
+### Phase 7 — release and full test build
+- Package only the validated OCR resources actually needed by the app.
+- Test clean installation, window-mode compatibility, credential storage, Local-only mode and Hybrid mode.
+- Publish a Windows x64 installer with a clear first-run setup and a repeatable end-to-end test checklist.
 
 ### Phase 4 — automatic in-place translation
 - Feed OCR bounding boxes and translation results into the real overlay.
@@ -350,7 +394,7 @@ The actual game experience must go further:
 - Unmatched or low-confidence text is never covered.
 - The overlay follows game-window movement/resizing and clears when the target is hidden or unavailable.
 
-This is the intended product behavior, not a claim that live capture/OCR has already been implemented. The existing preview is a manual-input prototype only.
+The in-place translator remains a staged feature: capture and manual overlay test are present in code, but automatic OCR-backed translation is not implemented. A successful CI build alone is not proof of live behavior.
 
 
 

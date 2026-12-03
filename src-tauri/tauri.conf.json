@@ -37,6 +37,19 @@
         "resizable": false,
         "minimizable": false,
         "maximizable": false
+      },
+      {
+        "label": "capture-fixture",
+        "title": "HoloJan Capture Test Fixture",
+        "url": "capture-fixture.html",
+        "width": 920,
+        "height": 620,
+        "minWidth": 720,
+        "minHeight": 480,
+        "visible": false,
+        "center": true,
+        "resizable": true,
+        "focusable": true
       }
     ],
     "security": { "csp": null }

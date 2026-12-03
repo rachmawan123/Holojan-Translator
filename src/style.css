@@ -143,6 +143,9 @@ textarea::placeholder,input::placeholder { color: #626b7c; }
 .lens-tooltip-explanation { margin: 6px 0 0; color: #c5ccda; font-size: 11px; line-height: 1.65; }
 
 /* Selected-window capture controls and diagnostics. */
+.fixture-launch-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 13px; }
+.fixture-launch-row button { min-height: 33px; padding: 7px 8px; border-radius: 8px; font-size: 8px; font-weight: 750; cursor: pointer; }
+.fixture-launch-row button:disabled { cursor: not-allowed; opacity: .42; }
 .capture-window-picker { margin: 13px 0 10px; }
 .capture-window-picker .field-label { margin-bottom: 6px; }
 .capture-window-row { display: grid; grid-template-columns: minmax(0,1fr) 36px; gap: 7px; }

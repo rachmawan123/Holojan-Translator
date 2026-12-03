@@ -4,7 +4,7 @@ import { GLOSSARY, type MahjongTerm } from "./data/glossary";
 import { filterGlossary, findTranslations, type TranslationMatch } from "./translator";
 import "./style.css";
 
-interface CaptureWindowOption { hwnd: string; title: string; width: number; height: number; processId: number }
+interface CaptureWindowOption { hwnd: string; title: string; width: number; height: number; processId: number; isTestFixture: boolean }
 interface CaptureFramePayload { jpegBase64: string; width: number; height: number; previewWidth: number; previewHeight: number; capturedAtMs: number }
 interface CaptureStatusPayload { status: string; message: string; targetTitle: string | null }
 interface CaptureGeometryPayload { x: number; y: number; width: number; height: number; dpi: number; dpiScale: number }
@@ -35,9 +35,12 @@ const capturePreview = requiredElement<HTMLImageElement>("#capture-preview-image
 const capturePreviewPlaceholder = requiredElement<HTMLDivElement>("#capture-preview-placeholder");
 const captureFrameSize = requiredElement<HTMLSpanElement>("#capture-frame-size");
 const captureTargetGeometry = requiredElement<HTMLSpanElement>("#capture-target-geometry");
+const showCaptureFixtureButton = requiredElement<HTMLButtonElement>("#show-capture-fixture-button");
+const hideCaptureFixtureButton = requiredElement<HTMLButtonElement>("#hide-capture-fixture-button");
 
 let availableWindows: CaptureWindowOption[] = [];
 let selectedWindowTitle: string | null = null;
+let selectedWindowIsFixture = false;
 let captureRunning = false;
 const desktop = isTauri();
 
@@ -122,6 +125,8 @@ function updateCaptureControls(): void {
   selectWindowButton.disabled = !desktop || captureRunning || !windowSelect.value;
   startCaptureButton.disabled = !desktop || captureRunning || !hasSelection;
   stopCaptureButton.disabled = !desktop || !captureRunning;
+  showCaptureFixtureButton.disabled = !desktop;
+  hideCaptureFixtureButton.disabled = !desktop;
 }
 
 function setCaptureStatus(status: string, message: string, targetTitle = selectedWindowTitle): void {
@@ -149,16 +154,42 @@ async function refreshAvailableWindows(): Promise<void> {
     for (const item of availableWindows) {
       const option = document.createElement("option");
       option.value = item.hwnd;
-      option.textContent = item.title + " · " + item.width + "×" + item.height;
+      option.textContent = (item.isTestFixture ? "[TEST FIXTURE] " : "") +
+        item.title + " · " + item.width + "×" + item.height;
       windowSelect.append(option);
     }
     if (availableWindows.some((item) => item.hwnd === previous)) windowSelect.value = previous;
     captureTargetStatus.textContent = availableWindows.length
       ? availableWindows.length + " window(s) found · Choose HoloJan"
-      : "No external windows found · Open HoloJan and refresh";
+      : "No windows found · Open HoloJan or the diagnostic test window, then refresh";
   } catch (error) {
     captureTargetStatus.textContent = "Could not list windows: " + String(error);
   } finally { updateCaptureControls(); }
+}
+
+async function showCaptureFixture(): Promise<void> {
+  try {
+    await invoke("show_capture_test_fixture");
+    await refreshAvailableWindows();
+    captureTargetStatus.textContent = "Diagnostic test window opened · select [TEST FIXTURE] from the window list";
+  } catch (error) {
+    captureTargetStatus.textContent = "Could not open diagnostic test window: " + String(error);
+  }
+}
+
+async function hideCaptureFixture(): Promise<void> {
+  try {
+    await invoke("hide_capture_test_fixture");
+    await refreshAvailableWindows();
+    if (selectedWindowIsFixture) {
+      selectedWindowTitle = null;
+      selectedWindowIsFixture = false;
+      captureRunning = false;
+      setCaptureStatus("stopped", "Diagnostic test window closed · capture stopped", null);
+    }
+  } catch (error) {
+    captureTargetStatus.textContent = "Could not close diagnostic test window: " + String(error);
+  }
 }
 
 async function selectTargetWindow(): Promise<void> {
@@ -168,7 +199,9 @@ async function selectTargetWindow(): Promise<void> {
   try {
     const result = await invoke<CaptureWindowOption>("select_capture_window", { hwnd });
     selectedWindowTitle = result.title;
-    captureTargetGeometry.textContent = "Window: " + result.width + "×" + result.height;
+    selectedWindowIsFixture = result.isTestFixture;
+    captureTargetGeometry.textContent = "Window: " + result.width + "×" + result.height +
+      (result.isTestFixture ? " · synthetic test target" : "");
     setCaptureStatus("selected", "Selected: " + result.title + " · press Start Capture", result.title);
   } catch (error) { setCaptureStatus("error", "Could not select window: " + String(error)); }
 }
@@ -178,7 +211,11 @@ async function startGameCapture(): Promise<void> {
   try {
     await invoke("start_capture");
     captureRunning = true;
-    setCaptureStatus("capturing", "Capturing " + (selectedWindowTitle ?? "selected game") + " · switch to the game to show its overlay");
+    setCaptureStatus("capturing", "Capturing " + (selectedWindowTitle ?? "selected game") + " · bring the target to the foreground");
+    if (selectedWindowIsFixture) {
+      await invoke("focus_capture_test_fixture");
+      setCaptureStatus("capturing", "Test fixture focused · verify the preview, overlay patch and click-through button");
+    }
   } catch (error) { setCaptureStatus("error", "Capture could not start: " + String(error)); }
 }
 
@@ -225,6 +262,8 @@ sourceInput.addEventListener("input", renderMatches);
 glossarySearch.addEventListener("input", () => renderGlossary(glossarySearch.value));
 windowSelect.addEventListener("change", updateCaptureControls);
 refreshWindowButton.addEventListener("click", () => void refreshAvailableWindows());
+showCaptureFixtureButton.addEventListener("click", () => void showCaptureFixture());
+hideCaptureFixtureButton.addEventListener("click", () => void hideCaptureFixture());
 selectWindowButton.addEventListener("click", () => void selectTargetWindow());
 startCaptureButton.addEventListener("click", () => void startGameCapture());
 stopCaptureButton.addEventListener("click", () => void stopGameCapture());

@@ -1,6 +1,6 @@
 # Phase 1 — Capture + Overlay Proof
 
-**Status:** Active next milestone  
+**Status:** Active validation milestone — implementation is present in code; synthetic fixture and real HoloJan runtime proof are still required  
 **Product:** HoloJan Translator (Windows PC)  
 **Purpose:** Prove the native window-capture and transparent-overlay foundation before implementing OCR or translation.
 
@@ -8,13 +8,13 @@
 
 The product's defining behavior is a translation layer drawn directly over Japanese text inside HoloJan. OCR and translation will be useless if the app cannot reliably capture the selected game window and paint a separate overlay at exactly the same screen position without blocking gameplay.
 
-The current repository already has a Tauri desktop shell and a manual glossary preview. It does **not** yet capture HoloJan or create a native overlay above it. This milestone adds that missing foundation without throwing away the working shell or terminology code.
+The current repository has a Tauri desktop shell, local Mahjong glossary, selected-HWND Windows Graphics Capture implementation, separate transparent overlay and a draggable calibration patch. These implementations have not yet been proven in a real Windows session. A built-in synthetic fixture is being added so basic capture/overlay behavior can be checked before requiring the HoloJan client.
 
 ## 2. Scope
 
-### Must be implemented
+### Implemented in code; validation still required
 
-1. A Windows target-window picker that enumerates external top-level windows and lets the user select HoloJan explicitly.
+1. A Windows target-window picker that enumerates external top-level windows and lets the user select HoloJan explicitly; the built-in fixture is the only same-process test window intentionally exposed.
 2. Native Windows Graphics Capture of the selected HWND only. Do not fall back to desktop capture.
 3. A live diagnostic preview showing captured frames from the selected target and their source dimensions. The preview must be downscaled and rate-limited.
 4. A separate transparent, borderless, always-on-top overlay aligned to the selected window's screen bounds.
@@ -22,6 +22,7 @@ The current repository already has a Tauri desktop shell and a manual glossary p
 6. Selective click-through: track the global pointer position against a patch hitbox in overlay-local physical pixels. Use Tauri's native `set_ignore_cursor_events(true)` while the pointer is outside the patch, then set it to `false` only while the pointer is inside the patch or actively dragging. This keeps the empty overlay click-through without disabling patch hover.
 7. Tracking for movement, resize, maximize/restore and DPI changes. The overlay must hide when the game is minimized, hidden, closed or no longer the foreground app, and return when HoloJan is foreground again.
 8. A safe stop/target-change path that hides the overlay and stops/releases the capture session.
+9. A synthetic fixture window with visible Japanese sample strings and an underlying click-counter button, allowing capture and click-through checks without the game.
 
 ### Explicitly out of scope
 
@@ -40,7 +41,7 @@ The manual calibration patch is a test instrument, not a fake claim of live tran
 
 The existing Tauri main window remains the controller. It should allow the user to:
 
-- Select the HoloJan target window.
+- Select either the actual HoloJan window or the clearly marked synthetic test fixture.
 - Start and stop capture.
 - Show capture state and selected-window identity.
 - Open the diagnostic frame preview.
@@ -93,20 +94,20 @@ For this milestone, the manual calibration patch can be positioned directly in t
 
 ## 5. Proof procedure
 
-Use a current HoloJan PC match or another stable HoloJan screen containing visible text.
+Run the built-in synthetic fixture first, then repeat the checks using a current HoloJan PC match or another stable HoloJan screen containing visible text.
 
 | Step | Action | Pass condition |
 |---|---|---|
-| 1 | Open target picker and select HoloJan | The selected target identity is HoloJan, not the desktop or another app |
-| 2 | Start capture and open diagnostic preview | Preview contains HoloJan only and reports frame dimensions |
-| 3 | Enable the transparent overlay | Game remains visible outside the overlay patch |
-| 4 | Place the calibration patch over a Japanese word | Patch covers the chosen source word and remains aligned |
-| 5 | Click a HoloJan control under an empty overlay area | The game receives the click normally |
-| 6 | Hover the calibration patch | Only the patch receives hover and displays its test tooltip |
-| 7 | Move and resize HoloJan | Overlay follows with no visible offset or scale drift |
-| 8 | Minimize and restore HoloJan | Overlay hides while minimized and realigns when restored |
-| 9 | Close HoloJan or stop capture | Overlay disappears and capture resources are released |
-| 10 | Repeat at the user's active Windows display scaling | Alignment and click-through behavior remain correct |
+| 1 | Open the diagnostic test window and select `[TEST FIXTURE]` | The fixture is listed separately from real game windows |
+| 2 | Start capture | The preview contains the synthetic fixture only and reports dimensions |
+| 3 | Bring the fixture to the foreground | The overlay appears above the fixture and hides when another app is foreground |
+| 4 | Drag the calibration patch over a Japanese sample label | The patch remains aligned over the selected sample text |
+| 5 | Hover the patch | Its test tooltip appears and patch input works |
+| 6 | Click the fixture's bottom click-test button outside the patch | The click counter increases, proving empty overlay space is click-through |
+| 7 | Move and resize the fixture | The overlay tracks it without visible position/scale drift |
+| 8 | Minimize and restore the fixture | The overlay hides and returns at the correct bounds |
+| 9 | Stop capture and close the fixture | The overlay disappears and capture resources are released |
+| 10 | Repeat on HoloJan at the user's active Windows display scaling | Verify the same target, alignment, transparency and click-through behavior on the real client |
 
 The controller must not leave the overlay above another foreground application. Test windowed and borderless modes first. Do not claim exclusive-fullscreen support until it is explicitly tested.
 
@@ -114,7 +115,7 @@ The first build requests a 333 ms minimum capture update interval and separately
 
 ## 6. Evidence required
 
-The capture and overlay implementation is now present in application code, including selective native cursor hit testing, but this milestone is not considered proven from a successful compile alone. The actual HoloJan PC client and Windows display setup must pass the proof checks. Record:
+The capture and overlay implementation is present in application code, including selective native cursor hit testing. The synthetic fixture is a repeatable first validation target, but it does not prove HoloJan-specific rendering compatibility. Neither a successful compile nor a passing fixture replaces the final check against the actual HoloJan PC client and Windows display setup. Record:
 
 - A diagnostic screenshot showing the selected HoloJan target and captured dimensions.
 - A screenshot or short recording showing the calibration patch over a visible Japanese word.
@@ -128,4 +129,4 @@ Diagnostic export must be user-initiated. Do not upload game screenshots or capt
 
 Phase 1 is complete only after all proof-procedure checks pass on the actual HoloJan PC client. A CI build passing is necessary for code quality and packaging, but it does not prove real capture, overlay alignment, transparency or click-through behavior.
 
-Only after this gate should the project move to Phase 2 (Japanese OCR and text-region detection).
+The synthetic fixture should pass before Phase 2 begins. The actual HoloJan compatibility check remains an acceptance gate before calling Phase 1 complete; OCR can be developed against the fixture in parallel only after the basic Windows capture path has been exercised.
