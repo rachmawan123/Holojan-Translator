@@ -48,6 +48,7 @@ mod windows_capture_backend {
 
     type CaptureError = Box<dyn std::error::Error + Send + Sync>;
     type PreviewCaptureControl = CaptureControl<PreviewCapture, CaptureError>;
+    const TEST_FIXTURE_WINDOW_TITLE: &str = "HoloJan Capture Test Fixture";
 
     #[derive(Clone)]
     struct CaptureTarget {
@@ -92,6 +93,7 @@ mod windows_capture_backend {
         width: i32,
         height: i32,
         process_id: u32,
+        is_test_fixture: bool,
     }
 
     #[derive(Clone, Serialize)]
@@ -278,7 +280,10 @@ mod windows_capture_backend {
                 Ok(id) => id,
                 Err(_) => continue,
             };
-            if process_id == own_process_id {
+            // The built-in fixture is the only same-process window we intentionally expose.
+            // The controller and transparent overlay must never become capture targets.
+            let is_test_fixture = title == TEST_FIXTURE_WINDOW_TITLE;
+            if process_id == own_process_id && !is_test_fixture {
                 continue;
             }
             let hwnd = window.as_raw_hwnd() as usize;
@@ -288,6 +293,7 @@ mod windows_capture_backend {
                 width: rect.right - rect.left,
                 height: rect.bottom - rect.top,
                 process_id,
+                is_test_fixture,
             });
         }
         results.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase()));
@@ -323,7 +329,44 @@ mod windows_capture_backend {
             width: rect.right - rect.left,
             height: rect.bottom - rect.top,
             process_id,
+            is_test_fixture: title == TEST_FIXTURE_WINDOW_TITLE,
         })
+    }
+
+    #[tauri::command]
+    pub fn show_capture_test_fixture(app: AppHandle) -> Result<(), String> {
+        let fixture = app.get_webview_window("capture-fixture")
+            .ok_or_else(|| "The built-in capture test window is not configured".to_string())?;
+        fixture.show().map_err(|error| format!("Could not show capture test window: {error}"))?;
+        Ok(())
+    }
+
+    #[tauri::command]
+    pub fn focus_capture_test_fixture(app: AppHandle) -> Result<(), String> {
+        let fixture = app.get_webview_window("capture-fixture")
+            .ok_or_else(|| "The built-in capture test window is not configured".to_string())?;
+        fixture.show().map_err(|error| format!("Could not show capture test window: {error}"))?;
+        fixture.set_focus().map_err(|error| format!("Could not focus capture test window: {error}"))?;
+        Ok(())
+    }
+
+    #[tauri::command]
+    pub fn hide_capture_test_fixture(
+        app: AppHandle,
+        state: State<'_, CaptureState>,
+    ) -> Result<(), String> {
+        let fixture = app.get_webview_window("capture-fixture")
+            .ok_or_else(|| "The built-in capture test window is not configured".to_string())?;
+        let is_selected = state.target.lock().ok()
+            .and_then(|target| target.as_ref().map(|target| target.title == TEST_FIXTURE_WINDOW_TITLE))
+            .unwrap_or(false);
+        if is_selected {
+            stop_capture_session(&state);
+            hide_overlay(&app);
+            emit_status(&app, "stopped", "Capture test window closed · capture stopped".to_string(), None);
+        }
+        fixture.hide().map_err(|error| format!("Could not hide capture test window: {error}"))?;
+        Ok(())
     }
 
     #[tauri::command]
@@ -550,7 +593,9 @@ mod windows_capture_backend {
 
 #[cfg(target_os = "windows")]
 use windows_capture_backend::{
-    list_capture_windows, select_capture_window, start_capture, stop_capture, update_overlay_interaction,
+    focus_capture_test_fixture, hide_capture_test_fixture, list_capture_windows,
+    select_capture_window, show_capture_test_fixture, start_capture, stop_capture,
+    update_overlay_interaction,
 };
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -567,6 +612,9 @@ pub fn run() {
                 get_app_version,
                 list_capture_windows,
                 select_capture_window,
+                show_capture_test_fixture,
+                focus_capture_test_fixture,
+                hide_capture_test_fixture,
                 start_capture,
                 stop_capture,
                 update_overlay_interaction
