@@ -19,7 +19,7 @@ The current repository already has a Tauri desktop shell and a manual glossary p
 3. A live diagnostic preview showing captured frames from the selected target and their source dimensions. The preview must be downscaled and rate-limited.
 4. A separate transparent, borderless, always-on-top overlay aligned to the selected window's screen bounds.
 5. A draggable manual calibration patch that can be placed over a visible Japanese word. Hovering it must reveal a test tooltip that clearly says OCR/translation is not connected.
-6. Per-pixel click-through: fully transparent overlay pixels must pass mouse input to HoloJan; only the opaque calibration patch receives pointer input. Do not apply whole-window click-through because that would disable patch hover.
+6. Selective click-through: use a native Windows layered window with an exact color-key background. The color-keyed pixels pass mouse input to HoloJan; opaque calibration-patch pixels receive pointer input. Do not set whole-window WS_EX_TRANSPARENT because that would disable patch hover.
 7. Tracking for movement, resize, maximize/restore and DPI changes. The overlay must hide when the game is minimized, hidden, closed or no longer the foreground app, and return when HoloJan is foreground again.
 8. A safe stop/target-change path that hides the overlay and stops/releases the capture session.
 
@@ -72,9 +72,9 @@ Use a separate native transparent, borderless, always-on-top overlay aligned to 
 - Recompute bounds when the game moves, resizes, maximizes or the display scaling changes.
 - Hide or pause when the target is minimized, hidden or closed.
 - Render no opaque background outside the calibration patch.
-- Keep the page and overlay root genuinely transparent with no whole-window ignore-mouse style.
-- Rely on Windows layered-window alpha hit-testing so zero-alpha pixels pass input through; only the visible patch is opaque and interactive.
-- Allow pointer hover and dragging on the small patch while all empty space remains click-through.
+- Use a pure RGB magenta (#FF00FF) page background as the native color key. The Windows layered window removes this exact color from display and hit-testing.
+- Apply WS_EX_LAYERED and WS_EX_NOACTIVATE plus SetLayeredWindowAttributes(LWA_COLORKEY). Do not apply WS_EX_TRANSPARENT.
+- Keep the visible calibration patch and its tooltip non-keyed, so the patch can receive pointer input and be dragged while the keyed background lets clicks reach HoloJan.
 
 Do not assume that a transparent-looking webview automatically provides correct click-through behavior. Verify it with actual clicks on HoloJan controls underneath the overlay.
 
@@ -114,7 +114,7 @@ The first build requests a 333 ms minimum capture update interval and separately
 
 ## 6. Evidence required
 
-The capture and overlay implementation is now present in application code, but this milestone is not considered proven from a successful compile alone. The actual HoloJan PC client and Windows display setup must pass the proof checks. Record:
+The capture and overlay implementation is now present in application code, including native color-key hit testing, but this milestone is not considered proven from a successful compile alone. The actual HoloJan PC client and Windows display setup must pass the proof checks. Record:
 
 - A diagnostic screenshot showing the selected HoloJan target and captured dimensions.
 - A screenshot or short recording showing the calibration patch over a visible Japanese word.

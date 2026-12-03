@@ -24,12 +24,18 @@ mod windows_capture_backend {
         RgbaImage,
     };
     use serde::Serialize;
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
     use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State};
     use windows::Win32::{
         Foundation::HWND,
         UI::{
             HiDpi::GetDpiForWindow,
-            WindowsAndMessaging::{GetForegroundWindow, IsIconic, IsWindow, IsWindowVisible},
+            WindowsAndMessaging::{
+                GetForegroundWindow, GetWindowLongPtrW, IsIconic, IsWindow, IsWindowVisible,
+                SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos, GWL_EXSTYLE,
+                LWA_COLORKEY, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+                SWP_NOZORDER, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+            },
         },
     };
     use windows_capture::{
@@ -214,6 +220,54 @@ mod windows_capture_backend {
         if let Some(overlay) = app.get_webview_window("overlay") {
             let _ = overlay.hide();
         }
+    }
+
+    // Windows decides where mouse messages go for a layered window from its
+    // transparency mask. The magenta page background is the color key:
+    // those pixels reveal HoloJan and pass clicks through, while the opaque
+    // calibration patch remains hit-testable. Intentionally do NOT set
+    // WS_EX_TRANSPARENT; that would make the patch itself click-through.
+    fn configure_overlay_hit_testing(app: &AppHandle) -> Result<(), String> {
+        let overlay = app
+            .get_webview_window("overlay")
+            .ok_or_else(|| "The calibration overlay window was not created".to_string())?;
+
+        let handle = overlay
+            .window_handle()
+            .map_err(|error| format!("Could not get overlay HWND: {error}"))?;
+        let RawWindowHandle::Win32(win32_handle) = handle.as_raw() else {
+            return Err("The calibration overlay requires a Win32 window handle".to_string());
+        };
+        let hwnd = HWND(win32_handle.hwnd.get() as *mut c_void);
+
+        unsafe {
+            let current_style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            let layered_style =
+                current_style | WS_EX_LAYERED.0 as isize | WS_EX_NOACTIVATE.0 as isize;
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, layered_style);
+
+            SetWindowPos(
+                hwnd,
+                None,
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+            )
+            .map_err(|error| format!("Could not apply layered overlay style: {error}"))?;
+
+            // COLORREF is 0x00BBGGRR, so this value is RGB magenta (#FF00FF).
+            SetLayeredWindowAttributes(
+                hwnd,
+                windows::Win32::Foundation::COLORREF(0x00FF00FF),
+                255,
+                LWA_COLORKEY,
+            )
+            .map_err(|error| format!("Could not enable overlay color-key hit testing: {error}"))?;
+        }
+
+        Ok(())
     }
 
     fn stop_capture_session(state: &CaptureState) {
@@ -461,10 +515,12 @@ mod windows_capture_backend {
         });
     }
 
-    pub fn install(app: &mut tauri::App) {
+    pub fn install(app: &mut tauri::App) -> Result<(), String> {
         let state = CaptureState::default();
         app.manage(state.clone());
+        configure_overlay_hit_testing(app.handle())?;
         spawn_window_tracker(app.handle().clone(), state);
+        Ok(())
     }
 }
 
@@ -479,7 +535,8 @@ pub fn run() {
     {
         tauri::Builder::default()
             .setup(|app| {
-                windows_capture_backend::install(app);
+                windows_capture_backend::install(app)
+                    .map_err(|error| std::io::Error::new(std::io::ErrorKind::Other, error))?;
                 Ok(())
             })
             .invoke_handler(tauri::generate_handler![
